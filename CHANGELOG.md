@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.8.2](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v0.8.1...v0.8.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update github actions ([#68](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/68)) ([00435c6](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/00435c60360a85dd82dff16abfa5e21e013e95e0))
+
 ## [0.8.1](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v0.8.0...v0.8.1) (2026-11-16)
 
 
