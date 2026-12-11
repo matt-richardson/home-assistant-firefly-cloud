@@ -262,8 +262,7 @@ async def test_config_flow_user_init(hass):
 ## Continuous Integration
 
 Tests run automatically on GitHub Actions for:
-- **Multiple Python versions** (3.11, 3.12)
-- **Multiple Home Assistant versions** (stable, beta, dev)
+- **Python 3.14 and 3.15**, against the latest Home Assistant release (2026.9 is the minimum)
 - **Code quality checks** (black, flake8, mypy, pylint)
 
 All tests must pass before PRs can be merged.

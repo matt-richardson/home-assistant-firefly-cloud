@@ -16,8 +16,8 @@ A Home Assistant custom integration that connects to Firefly Cloud (school learn
 
 ## Supported versions
 
-Tested in CI on **Python 3.11–3.14** against **Home Assistant 2024.3 through 2026.6+**
-(HA 2024.3.x on Python 3.11/3.12; current HA on Python 3.13/3.14).
+Requires **Home Assistant 2026.9 or newer**. Tested in CI on **Python 3.14 and 3.15** against the
+latest Home Assistant release.
 
 ## Installation
 
@@ -233,13 +233,13 @@ Test integration behavior with:
 
 If not using the dev container, you'll need:
 
-1. **Python 3.11+** with pip
+1. **Python 3.14.2+** with pip
 2. **Virtual Environment**:
    ```bash
    python -m venv venv
    source venv/bin/activate
    ```
-3. **Dependencies**: `pip install homeassistant aiohttp lxml python-dateutil voluptuous`
+3. **Dependencies**: `pip install -r requirements-dev.txt`
 4. **Development Tools**: `pip install pytest pytest-asyncio pytest-cov black flake8 mypy pylint pre-commit`
 5. **Pre-commit Hooks** (recommended):
    ```bash
@@ -254,7 +254,7 @@ This project uses GitHub Actions for continuous integration and testing:
 
 **Automated Testing**
 - Tests run on every pull request and push to main
-- Multi-version testing: Python 3.11, 3.12, 3.13, and 3.14
+- Multi-version testing: Python 3.14 and 3.15
 - Code coverage requirement: >95%
 - Linting: black, flake8, pylint, mypy
 - Integration validation: HACS and Hassfest
