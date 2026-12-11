@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.0.0](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v0.8.1...v1.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires Home Assistant 2026.9.0 or later. Earlier releases do not ship probatio, so the integration would fail to import.
+
+### Bug Fixes
+
+* **deps:** update booyaka101/hass-breakage-radar action to v1.25.0 ([#65](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/65)) ([4813ceb](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/4813ceb1db778e706e787c5306255c0ec3e21e62))
+* **deps:** update github actions ([#68](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/68)) ([00435c6](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/00435c60360a85dd82dff16abfa5e21e013e95e0))
+* **deps:** update mcr.microsoft.com/devcontainers/python docker tag to v3.15 ([#66](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/66)) ([de9cc97](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/de9cc9728197abcb33590dc003188a2f68e0d64d))
+* import probatio for config flow, service and websocket schemas ([#72](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/72)) ([5425caa](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/5425caaf8e8c64e9375aedd3827a3dcadcc3ff10))
+
 ## [0.8.1](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v0.8.0...v0.8.1) (2026-11-16)
 
 
