@@ -208,7 +208,7 @@ async def test_target_style_entity_list_accepted(hass, services, coordinator):
 @pytest.mark.asyncio
 async def test_more_than_one_entity_rejected(hass, services):
     """A task belongs to one child, so exactly one tasks list must be targeted."""
-    import voluptuous as vol
+    import probatio as vol
 
     with pytest.raises(vol.Invalid):
         await hass.services.async_call(

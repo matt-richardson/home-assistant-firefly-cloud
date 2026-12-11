@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -29,7 +29,6 @@ ATTR_REASON = "reason"
 MAX_REASON_LENGTH = 200
 
 
-# Schemas use voluptuous so older Home Assistant keeps working; newer HA's type hints expect probatio
 def _single_entity(entity_ids: list[str]) -> str:
     """Accept entity_id as one entity or a one-item list (as automations' target: sends it)."""
     if len(entity_ids) != 1:

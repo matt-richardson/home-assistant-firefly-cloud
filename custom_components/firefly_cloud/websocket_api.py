@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
@@ -24,10 +24,7 @@ NEEDS_ATTENTION_MESSAGE = (
 _FAILED_STATES = (ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR, ConfigEntryState.FAILED_UNLOAD)
 
 
-# voluptuous keys, so older Home Assistant keeps working; newer HA's type hints expect probatio
-@websocket_api.websocket_command(
-    {vol.Required("type"): WS_TYPE_CHILD_OVERVIEW, vol.Required("entity_id"): str}  # type: ignore[dict-item]
-)
+@websocket_api.websocket_command({vol.Required("type"): WS_TYPE_CHILD_OVERVIEW, vol.Required("entity_id"): str})
 @callback
 def ws_child_overview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send a child's open tasks and upcoming lessons, from coordinator data only."""

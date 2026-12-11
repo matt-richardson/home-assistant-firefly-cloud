@@ -3,7 +3,7 @@
 import logging
 from typing import Any, Dict, Optional
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
