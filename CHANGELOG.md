@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.0.1](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v1.0.0...v1.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** update booyaka101/hass-breakage-radar action to v1.27.0 ([#77](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/77)) ([635eebb](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/635eebb266a0aab2a148d2971e204204b7cac7ce))
+* **deps:** update pre-commit hook pre-commit/mirrors-mypy to v2 ([#81](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/81)) ([c863593](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/c8635939a963845152e5a4c88f143eb88c0118ce))
+* **deps:** update pre-commit hook psf/black to v26.12.0 ([#79](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/79)) ([639b978](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/639b97807ef61f7479793b2d53baaa4bea6ea49e))
+* **deps:** update pre-commit hook pycqa/flake8 to v7.5.0 ([#80](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/80)) ([b6c4b76](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/b6c4b760634f9bf92a28f5d7e18530d7201a37ed))
+* **deps:** update pre-commit hook pycqa/isort to v9 ([#82](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/82)) ([b67a049](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/b67a049d74ad6ae7e70ff5f7bf147a75209d62aa))
+
 ## [1.0.0](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v0.8.1...v1.0.0) (2026-12-11)
 
 
