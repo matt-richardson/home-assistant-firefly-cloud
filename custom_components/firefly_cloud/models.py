@@ -112,7 +112,7 @@ class Task:  # pylint: disable=too-many-instance-attributes
         if raw.get("setDate"):
             try:
                 set_at = datetime.fromisoformat(raw["setDate"].replace("Z", "+00:00"))
-            except (ValueError, TypeError, AttributeError):
+            except ValueError, TypeError, AttributeError:
                 set_at = None
 
         firefly_due = parse_due_date(raw.get("dueDate"))

@@ -38,7 +38,7 @@ def parse_due_date(value: str | None) -> date | None:
         return None
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except (ValueError, TypeError, AttributeError):
+    except ValueError, TypeError, AttributeError:
         return None
     if parsed.tzinfo is None:
         return parsed.date()
