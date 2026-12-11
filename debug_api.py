@@ -11,6 +11,7 @@ Usage:
 
 Or use VS Code launch configuration: "🔧 Debug API Client"
 """
+
 import asyncio
 import logging
 

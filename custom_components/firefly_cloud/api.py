@@ -292,7 +292,7 @@ class FireflyAPIClient:
                     raise FireflyConnectionError("Timeout executing GraphQL query") from exc
                 await asyncio.sleep(RETRY_DELAY_BASE**attempt)
                 continue
-            except (FireflyTokenExpiredError, FireflyRateLimitError):  # pylint: disable=try-except-raise
+            except FireflyTokenExpiredError, FireflyRateLimitError:  # pylint: disable=try-except-raise
                 raise
             except aiohttp.ClientError as err:
                 if attempt == MAX_RETRIES - 1:
@@ -480,7 +480,7 @@ class FireflyAPIClient:
                     raise FireflyConnectionError("Timeout getting events via REST API") from exc
                 await asyncio.sleep(RETRY_DELAY_BASE**attempt)
                 continue
-            except (FireflyTokenExpiredError, FireflyRateLimitError):  # pylint: disable=try-except-raise
+            except FireflyTokenExpiredError, FireflyRateLimitError:  # pylint: disable=try-except-raise
                 raise
             except aiohttp.ClientError as err:
                 if attempt == MAX_RETRIES - 1:
@@ -586,7 +586,7 @@ class FireflyAPIClient:
                     raise FireflyConnectionError("Timeout getting tasks") from exc
                 await asyncio.sleep(RETRY_DELAY_BASE**attempt)
                 continue
-            except (FireflyTokenExpiredError, FireflyRateLimitError):  # pylint: disable=try-except-raise
+            except FireflyTokenExpiredError, FireflyRateLimitError:  # pylint: disable=try-except-raise
                 raise
             except aiohttp.ClientError as err:
                 if attempt == MAX_RETRIES - 1:
