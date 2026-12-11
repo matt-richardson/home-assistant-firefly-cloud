@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import probatio as vol
+import probatio
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
@@ -24,7 +24,9 @@ NEEDS_ATTENTION_MESSAGE = (
 _FAILED_STATES = (ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR, ConfigEntryState.FAILED_UNLOAD)
 
 
-@websocket_api.websocket_command({vol.Required("type"): WS_TYPE_CHILD_OVERVIEW, vol.Required("entity_id"): str})
+@websocket_api.websocket_command(
+    {probatio.Required("type"): WS_TYPE_CHILD_OVERVIEW, probatio.Required("entity_id"): str}
+)
 @callback
 def ws_child_overview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send a child's open tasks and upcoming lessons, from coordinator data only."""

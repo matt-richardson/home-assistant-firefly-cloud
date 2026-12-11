@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import probatio as vol
+import probatio
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -32,22 +32,22 @@ MAX_REASON_LENGTH = 200
 def _single_entity(entity_ids: list[str]) -> str:
     """Accept entity_id as one entity or a one-item list (as automations' target: sends it)."""
     if len(entity_ids) != 1:
-        raise vol.Invalid("Target exactly one Firefly tasks list")
+        raise probatio.Invalid("Target exactly one Firefly tasks list")
     return entity_ids[0]
 
 
 _BASE_SCHEMA: dict[Any, Any] = {
-    vol.Required("entity_id"): vol.All(cv.entity_ids, _single_entity),
-    vol.Required(ATTR_TASK_ID): cv.string,
+    probatio.Required("entity_id"): probatio.All(cv.entity_ids, _single_entity),
+    probatio.Required(ATTR_TASK_ID): cv.string,
 }
-SET_SCHEMA = vol.Schema(
+SET_SCHEMA = probatio.Schema(
     {
         **_BASE_SCHEMA,
-        vol.Optional(ATTR_DUE_DATE): cv.date,
-        vol.Optional(ATTR_REASON): vol.All(cv.string, vol.Length(max=MAX_REASON_LENGTH)),
+        probatio.Optional(ATTR_DUE_DATE): cv.date,
+        probatio.Optional(ATTR_REASON): probatio.All(cv.string, probatio.Length(max=MAX_REASON_LENGTH)),
     }
 )
-CLEAR_SCHEMA = vol.Schema(_BASE_SCHEMA)
+CLEAR_SCHEMA = probatio.Schema(_BASE_SCHEMA)
 
 
 def _error(key: str, **placeholders: str) -> ServiceValidationError:

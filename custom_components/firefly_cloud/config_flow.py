@@ -3,7 +3,7 @@
 import logging
 from typing import Any, Dict, Optional
 
-import probatio as vol
+import probatio
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
@@ -34,15 +34,15 @@ from .exceptions import (
 
 _LOGGER = logging.getLogger(__name__)
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_SCHOOL_CODE): str,
+        probatio.Required(CONF_SCHOOL_CODE): str,
     }
 )
 
-STEP_AUTH_DATA_SCHEMA = vol.Schema(
+STEP_AUTH_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required("auth_response"): str,
+        probatio.Required("auth_response"): str,
     }
 )
 
@@ -328,9 +328,9 @@ class FireflyCloudOptionsFlowHandler(config_entries.OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)  # type: ignore[return-value]
 
-        options_schema = vol.Schema(
+        options_schema = probatio.Schema(
             {
-                vol.Optional(
+                probatio.Optional(
                     CONF_TASK_LOOKAHEAD_DAYS,
                     default=entry_option(self.config_entry, CONF_TASK_LOOKAHEAD_DAYS, DEFAULT_TASK_LOOKAHEAD_DAYS),
                 ): selector.NumberSelector(
@@ -340,7 +340,7 @@ class FireflyCloudOptionsFlowHandler(config_entries.OptionsFlow):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
-                vol.Optional(
+                probatio.Optional(
                     CONF_SHOW_CLASS_TIMES,
                     default=entry_option(self.config_entry, CONF_SHOW_CLASS_TIMES, DEFAULT_SHOW_CLASS_TIMES),
                 ): bool,
