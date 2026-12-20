@@ -66,7 +66,6 @@ def mock_coordinator():
         make_child(
             CHILD,
             name="John Doe",
-            today=today,
             lessons=[
                 make_lesson(
                     now.replace(hour=9, minute=0, second=0, microsecond=0),
@@ -93,7 +92,7 @@ def mock_coordinator():
                 )
             ],
         ),
-        make_child("test-child-456", name="Jane Doe", today=today),
+        make_child("test-child-456", name="Jane Doe"),
         user_info={
             "username": "john.doe",
             "fullname": "John Doe",
@@ -271,7 +270,7 @@ async def test_sensor_availability(mock_coordinator, mock_config_entry):
 
     # Available when coordinator has successful update and child data exists
     mock_coordinator.last_update_success = True
-    mock_coordinator.data = make_data(make_child(CHILD, today=date.today()))
+    mock_coordinator.data = make_data(make_child(CHILD))
     assert sensor.available is True
 
     # Unavailable when coordinator update failed
@@ -284,7 +283,7 @@ async def test_sensor_availability(mock_coordinator, mock_config_entry):
     assert sensor.available is False
 
     # Unavailable when the update succeeded for other children but not this one
-    mock_coordinator.data = make_data(make_child("another-child", today=date.today()))
+    mock_coordinator.data = make_data(make_child("another-child"))
     assert sensor.available is False
 
 
@@ -333,7 +332,7 @@ async def test_sensor_handles_missing_data_gracefully(mock_coordinator, mock_con
 
     # A child with no lessons or tasks
     mock_coordinator.data = make_data(
-        make_child(CHILD, today=get_offset_time().date()),
+        make_child(CHILD),
         user_info={"username": "test", "fullname": "Test User", "guid": "test-123"},
         last_updated=get_offset_time(),
     )
@@ -484,7 +483,7 @@ async def test_sensor_name_includes_child_name(mock_config_entry):
     """Test sensor name includes child name when available."""
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.data = make_data(make_child("child-123", name="John Doe", today=date.today()))
+    coordinator.data = make_data(make_child("child-123", name="John Doe"))
 
     sensor = FireflySensor(coordinator, mock_config_entry, SENSOR_UPCOMING_TASKS, "child-123")
 
@@ -497,7 +496,7 @@ async def test_sensor_name_fallback_to_guid(mock_config_entry):
     """Test sensor name falls back to GUID when no name available."""
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.data = make_data(make_child("child-123", name=None, today=date.today()))
+    coordinator.data = make_data(make_child("child-123", name=None))
 
     sensor = FireflySensor(coordinator, mock_config_entry, SENSOR_UPCOMING_TASKS, "child-123")
 
@@ -609,7 +608,7 @@ async def test_async_setup_entry_multiple_children(hass: HomeAssistant):
 
     coordinator = MagicMock()
     coordinator.data = make_data(
-        *(make_child(guid, today=date.today()) for guid in ["child-1", "child-2", "child-3"]),
+        *(make_child(guid) for guid in ["child-1", "child-2", "child-3"]),
         user_info={"username": "parent", "fullname": "Parent User"},
     )
 
@@ -676,7 +675,7 @@ async def test_sensor_unique_ids_are_unique(mock_coordinator, mock_config_entry)
     ]
 
     # Mock coordinator data for multiple children
-    mock_coordinator.data = make_data(*(make_child(child, today=date.today()) for child in children))
+    mock_coordinator.data = make_data(*(make_child(child) for child in children))
 
     unique_ids = set()
 
@@ -1666,3 +1665,44 @@ async def test_class_sensor_without_lessons_or_child_schedules_nothing(
             await sensor.async_added_to_hass()
 
     track.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_task_sensors_agree_after_midnight_before_refresh(mock_config_entry):
+    """Between midnight and the next refresh, counts and days-until all use the new day."""
+    from homeassistant.util import dt as dt_util
+
+    day = date(2026, 11, 16)
+    coordinator = MagicMock()
+    coordinator.last_update_success = True
+    coordinator.data = make_data(
+        make_child(
+            CHILD,
+            tasks=[
+                make_task("due-yesterday", title="Was due today", due=day),
+                make_task("due-tomorrow", title="Due tomorrow", due=day + timedelta(days=1)),
+            ],
+        )
+    )
+    just_after_midnight = dt_util.start_of_local_day(day + timedelta(days=1)) + timedelta(minutes=5)
+
+    def sensor(sensor_type):
+        return FireflySensor(coordinator, mock_config_entry, sensor_type, CHILD)
+
+    with patch("custom_components.firefly_cloud.dates.get_offset_time", return_value=just_after_midnight):
+        upcoming = sensor(SENSOR_UPCOMING_TASKS)
+        assert upcoming.native_value == 1
+        attributes = upcoming.extra_state_attributes
+        assert [(t["title"], t["days_until_due"]) for t in attributes["tasks"]] == [("Due tomorrow", 0)]
+        assert attributes["overdue_count"] == 1
+        assert [(t["title"], t["days_overdue"]) for t in attributes["overdue_tasks"]] == [("Was due today", 1)]
+
+        due_today = sensor(SENSOR_TASKS_DUE_TODAY)
+        assert due_today.native_value == 1
+        assert [t["title"] for t in due_today.extra_state_attributes["tasks"]] == ["Due tomorrow"]
+
+        overdue = sensor(SENSOR_OVERDUE_TASKS)
+        assert overdue.native_value == 1
+        assert [(t["title"], t["days_overdue"]) for t in overdue.extra_state_attributes["tasks"]] == [
+            ("Was due today", 1)
+        ]

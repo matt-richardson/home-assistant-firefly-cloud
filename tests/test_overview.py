@@ -19,7 +19,7 @@ def _melbourne(melbourne):
 
 
 def _child(tasks=(), lessons=(), lookahead_days=7):
-    return make_child(CHILD, tasks=tasks, lessons=lessons, today=TODAY, lookahead_days=lookahead_days)
+    return make_child(CHILD, tasks=tasks, lessons=lessons, lookahead_days=lookahead_days)
 
 
 def _event(start_utc, minutes, subject, location="M8"):

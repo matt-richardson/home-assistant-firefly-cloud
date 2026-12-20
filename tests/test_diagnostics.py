@@ -1,6 +1,6 @@
 """Test the Firefly Cloud diagnostics."""
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
 import pytest
@@ -33,10 +33,9 @@ def mock_coordinator(hass):
     )
 
     # Set up test data
-    today = date(2026, 11, 16)
     coordinator.data = make_data(
-        make_child("child-1", today=today),
-        make_child("child-2", today=today),
+        make_child("child-1"),
+        make_child("child-2"),
         user_info={"guid": "test-user-123", "username": "test_user"},
         last_updated=datetime.now(timezone.utc),
     )

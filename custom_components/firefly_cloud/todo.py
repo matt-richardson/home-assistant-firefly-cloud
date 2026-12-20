@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from . import dates
 from .const import DOMAIN
 from .coordinator import FireflyUpdateCoordinator
 from .entity import FireflyBaseEntity
@@ -74,7 +75,8 @@ class FireflyTodoListEntity(FireflyBaseEntity, TodoListEntity):  # pylint: disab
         unique_tasks: dict[str, TodoItem] = {}
 
         # Add tasks from all categories, but deduplicate by task ID
-        for task_list in (child.upcoming, child.overdue, child.due_today):
+        today = dates.get_offset_time().date()
+        for task_list in (child.upcoming(today), child.overdue(today), child.due_today(today)):
             for task in task_list:
                 if task.id and task.id not in unique_tasks:
                     status = TodoItemStatus.COMPLETED if task.is_completed else TodoItemStatus.NEEDS_ACTION

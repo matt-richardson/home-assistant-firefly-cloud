@@ -1,13 +1,14 @@
 """Test the Firefly Cloud todo platform."""
 
-from datetime import date, datetime
-from unittest.mock import Mock
+from datetime import date, datetime, timedelta
+from unittest.mock import Mock, patch
 
 import pytest
 from conftest import make_child, make_data, make_task
 from homeassistant.components.todo import TodoItem, TodoItemStatus
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from custom_components.firefly_cloud.const import CONF_SCHOOL_NAME, CONF_USER_GUID, DOMAIN
 from custom_components.firefly_cloud.coordinator import FireflyUpdateCoordinator
@@ -16,9 +17,17 @@ from custom_components.firefly_cloud.todo import FireflyTodoListEntity
 TODAY = date(2026, 11, 16)
 
 
+@pytest.fixture(autouse=True)
+def frozen_today():
+    """The todo list reads today's date when asked for its items; pin it to TODAY."""
+    noon = dt_util.start_of_local_day(TODAY) + timedelta(hours=12)
+    with patch("custom_components.firefly_cloud.dates.get_offset_time", return_value=noon):
+        yield
+
+
 def _data(*tasks, guid="test-child-123"):
     """Build coordinator data holding one child with these tasks."""
-    return make_data(make_child(guid, tasks=tasks, today=TODAY))
+    return make_data(make_child(guid, tasks=tasks))
 
 
 @pytest.fixture
@@ -35,7 +44,7 @@ def mock_coordinator():
         setter="Mr. Smith",
         description="Complete exercises 1-10",
     )
-    coordinator.data = make_data(make_child("child123", tasks=[mock_task], today=TODAY, name="Test Child"))
+    coordinator.data = make_data(make_child("child123", tasks=[mock_task], name="Test Child"))
 
     return coordinator
 

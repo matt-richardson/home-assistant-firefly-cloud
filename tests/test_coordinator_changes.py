@@ -73,9 +73,9 @@ async def test_change_moves_task_out_of_overdue(hass: HomeAssistant, mock_api, c
 
     child = _child(await coordinator._async_update_data())
 
-    assert _titles(child.overdue) == []
-    assert _titles(child.upcoming) == ["Late"]
-    [task] = child.upcoming
+    assert _titles(child.overdue(_today())) == []
+    assert _titles(child.upcoming(_today())) == ["Late"]
+    [task] = child.upcoming(_today())
     assert task.due_date_changed is True
     assert task.change_reason == "x"
     assert task.firefly_due == _today() - timedelta(days=1)
@@ -111,7 +111,7 @@ async def test_note_only_stays_overdue(hass: HomeAssistant, mock_api, change_sto
         now=datetime.now(),
     )
 
-    overdue = _child(await coordinator._async_update_data()).overdue
+    overdue = _child(await coordinator._async_update_data()).overdue(_today())
 
     assert _titles(overdue) == ["Late"]
     assert overdue[0].due_date_changed is False
@@ -187,7 +187,7 @@ async def test_rebuild_does_not_call_api(hass: HomeAssistant, mock_api, change_s
     coordinator.async_update_listeners.assert_called_once()
     assert coordinator.last_update_success is True
     new_data = coordinator.data
-    assert _titles(_child(new_data).due_today) == ["Late"]
+    assert _titles(_child(new_data).due_today(_today())) == ["Late"]
     assert _child(new_data).lessons == _child(coordinator.data).lessons
     # The service saves the change itself; with no new Firefly dates the rebuild has nothing to save
     change_store.async_save_delayed.assert_not_called()
@@ -325,7 +325,7 @@ async def test_rebuild_during_outage_keeps_entities_unavailable(hass: HomeAssist
     coordinator.async_set_updated_data.assert_not_called()
     coordinator.async_update_listeners.assert_called_once()
     assert coordinator.last_update_success is False
-    assert _titles(_child(coordinator.data).due_today) == ["Late"]
+    assert _titles(_child(coordinator.data).due_today(_today())) == ["Late"]
 
 
 @pytest.mark.asyncio
