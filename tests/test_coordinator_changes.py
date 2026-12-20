@@ -390,3 +390,29 @@ async def test_rebuild_twice_is_stable(hass: HomeAssistant, mock_api, change_sto
     assert coordinator.data.children == first
     assert first[guid].tasks[0].due == _today() + timedelta(days=2)
     assert coordinator._last_raw == raw_before
+
+
+@pytest.mark.asyncio
+async def test_empty_fetch_keeps_changes(hass: HomeAssistant, mock_api, change_store):
+    """A refresh where Firefly returns no tasks at all (a glitch) doesn't wipe the dashboard changes."""
+    from custom_components.firefly_cloud.task_changes import set_change, task_record
+
+    coordinator = await _coordinator_with(hass, mock_api, change_store, [_dated_task(1, 0)])
+    child_guid = next(iter(coordinator.data.children))
+    set_change(
+        change_store.state,
+        child_guid,
+        1,
+        firefly_due=_today(),
+        new_due=_today() + timedelta(days=3),
+        reason="x",
+        now=datetime.now(),
+    )
+
+    mock_api.get_tasks.return_value = []
+    await coordinator._async_update_data()
+    mock_api.get_tasks.return_value = [_dated_task(1, 0)]
+    child = _child(await coordinator._async_update_data())
+
+    assert task_record(change_store.state, child_guid, 1)["active"]["reason"] == "x"
+    assert child.tasks[0].due_date_changed is True
