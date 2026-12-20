@@ -1,6 +1,7 @@
 """Config flow for Firefly Cloud integration."""
 
 import logging
+from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
 import probatio
@@ -191,13 +192,8 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
             last_step=False,
         )
 
-    async def async_step_reauth(self, entry_data: Dict[str, Any]) -> FlowResult:
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
         """Handle reauthentication."""
-        # Store the entry for later use
-        entry_id = entry_data.get("entry_id")
-        if entry_id:
-            self.context["entry_id"] = entry_id
-
         # Recreate school info from stored data
         self._school_info = {
             "name": entry_data.get(CONF_SCHOOL_NAME),
@@ -216,13 +212,9 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
 
         return await self.async_step_reauth_confirm()
 
-    async def _handle_reauth_input(self, user_input: Dict[str, Any]) -> Dict[str, str]:
-        """Handle reauthentication input processing.
-
-        Returns a dict of errors (empty dict if successful).
-        """
+    async def _verify_reauth_input(self, user_input: Dict[str, Any]) -> tuple[Dict[str, str], Optional[str]]:
+        """Check the pasted token; return errors (empty if it worked) and the new secret."""
         assert self._api_client is not None  # Caller ensures this is not None
-        errors: Dict[str, str] = {}
         try:
             # Parse authentication response
             auth_data = await self._api_client.parse_authentication_response(user_input["auth_response"])
@@ -233,43 +225,22 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
             # Verify credentials work
             if not await self._api_client.verify_credentials():
                 _LOGGER.warning("Firefly rejected the pasted token during reauthentication")
-                errors["base"] = "invalid_auth"
-                return errors
-
-            # Update the existing config entry
-            entry_id = self.context.get("entry_id")
-            if not entry_id:
-                errors["base"] = "invalid_auth"
-                return errors
-
-            entry = self.hass.config_entries.async_get_entry(entry_id)
-            if not entry:
-                errors["base"] = "invalid_auth"
-                return errors
-
-            new_data = entry.data.copy()
-            new_data[CONF_SECRET] = auth_data["secret"]
-
-            self.hass.config_entries.async_update_entry(entry, data=new_data)
-
-            # Reload the integration
-            await self.hass.config_entries.async_reload(entry_id)
+                return {"base": "invalid_auth"}, None
+            return {}, auth_data["secret"]
 
         except FireflyAuthenticationError as exc:
             _LOGGER.warning("Firefly reauthentication failed: %s", exc)
-            errors["base"] = "invalid_auth"
+            return {"base": "invalid_auth"}, None
         except FireflyConnectionError as exc:
             _LOGGER.warning("Could not connect to Firefly during reauthentication: %s", exc)
-            errors["base"] = "cannot_connect"
+            return {"base": "cannot_connect"}, None
         except FireflyUnexpectedResponseError as exc:
             _LOGGER.warning("Firefly returned HTTP %s during reauthentication: %s", exc.status_code, exc)
-            errors["base"] = "unexpected_response"
             self._error_status_code = str(exc.status_code)
+            return {"base": "unexpected_response"}, None
         except Exception:  # pylint: disable=broad-except
             _LOGGER.exception("Unexpected error during reauthentication")
-            errors["base"] = "unknown"
-
-        return errors
+            return {"base": "unknown"}, None
 
     async def async_step_reauth_confirm(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """Handle reauthentication confirmation."""
@@ -279,9 +250,12 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
             if not self._api_client:
                 errors["base"] = "unknown"
             else:
-                errors = await self._handle_reauth_input(user_input)
+                errors, secret = await self._verify_reauth_input(user_input)
                 if not errors:
-                    return self.async_abort(reason="reauth_successful")  # type: ignore[return-value]
+                    # Saves the secret and schedules the one reload (the entry has no update listener)
+                    return self.async_update_reload_and_abort(  # type: ignore[return-value]
+                        self._get_reauth_entry(), data_updates={CONF_SECRET: secret}
+                    )
 
         # Show reauthentication form
         if not self._api_client or not self._school_info:
@@ -305,27 +279,11 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
         config_entry: config_entries.ConfigEntry,
     ) -> "FireflyCloudOptionsFlowHandler":
         """Get the options flow for this handler."""
-        return FireflyCloudOptionsFlowHandler(config_entry)
+        return FireflyCloudOptionsFlowHandler()
 
 
-class FireflyCloudOptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle Firefly Cloud options."""
-
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        """Initialize options flow."""
-        # Store config entry using the private attribute that HA's compatibility layer expects
-        # This works with both old HA versions (which need it) and new versions (which look for it)
-        super().__init__()
-        self._config_entry = config_entry  # type: ignore[misc]
-
-    # Only define config_entry property if the parent class doesn't have it (older HA versions)
-    # The conditional definition is needed for compatibility across HA versions
-    if not hasattr(config_entries.OptionsFlow, "config_entry"):
-
-        @property  # type: ignore[misc]
-        def config_entry(self) -> config_entries.ConfigEntry:
-            """Return the config entry for older HA versions that don't provide it."""
-            return self._config_entry
+class FireflyCloudOptionsFlowHandler(config_entries.OptionsFlowWithReload):
+    """Handle Firefly Cloud options; Home Assistant reloads the entry when they change."""
 
     async def async_step_init(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """Manage the options."""

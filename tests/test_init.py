@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
-from custom_components.firefly_cloud import async_setup_entry, async_unload_entry, async_update_options
+from custom_components.firefly_cloud import async_setup_entry, async_unload_entry
 from custom_components.firefly_cloud.const import DOMAIN
 from custom_components.firefly_cloud.exceptions import (
     FireflyAuthenticationError,
@@ -193,17 +193,6 @@ async def test_async_unload_entry_failure(
         assert result is False
         assert mock_config_entry.entry_id in hass.data[DOMAIN]
         coordinator.async_shutdown.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_async_update_options(
-    hass: HomeAssistant,
-    mock_config_entry: ConfigEntry,
-) -> None:
-    """Test updating of options."""
-    with patch.object(hass.config_entries, "async_reload") as mock_reload:
-        await async_update_options(hass, mock_config_entry)
-        mock_reload.assert_called_once_with(mock_config_entry.entry_id)
 
 
 @pytest.mark.asyncio

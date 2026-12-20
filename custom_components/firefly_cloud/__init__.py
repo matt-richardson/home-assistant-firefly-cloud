@@ -117,9 +117,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    # Set up options update listener
-    entry.async_on_unload(entry.add_update_listener(async_update_options))
-
     _LOGGER.info("Firefly Cloud integration setup completed for %s", entry.title)
     return True
 
@@ -158,9 +155,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete the entry's saved task changes when it's removed."""
     await TaskChangeStore(hass, entry.entry_id).async_remove()
-
-
-async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Update options."""
-    _LOGGER.debug("Updating options for Firefly Cloud integration %s", entry.title)
-    await hass.config_entries.async_reload(entry.entry_id)
