@@ -1349,7 +1349,7 @@ async def test_coordinator_rate_limit_immediate_issue(hass: HomeAssistant, mock_
         assert call_args[0][2] == "rate_limit_error"
         assert "update_interval" in call_args[1]["translation_placeholders"]
         # Should suggest 20 minutes (15 + 5)
-        assert call_args[1]["translation_placeholders"]["update_interval"] == "20"
+        assert call_args[1]["translation_placeholders"]["update_interval"] == "15"
 
 
 @pytest.mark.asyncio

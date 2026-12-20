@@ -52,6 +52,28 @@
       }
     }
   },
+  "issues": {
+    "authentication_error": {
+      "title": "Authentication Failed",
+      "description": "Your Firefly credentials are invalid or have expired. Please reconfigure the integration."
+    },
+    "connection_error": {
+      "title": "Connection Error",
+      "description": "Failed to connect to Firefly after {consecutive_failures} attempts. Check your network connection and Firefly server status."
+    },
+    "rate_limit_error": {
+      "title": "Rate Limit Exceeded",
+      "description": "Firefly is limiting how often Home Assistant can request data. The integration retries automatically every {update_interval} minutes and this issue clears on the next successful update. If it keeps happening, check whether something else is also using this Firefly account heavily."
+    },
+    "data_error": {
+      "title": "Data Processing Error",
+      "description": "Error processing data from Firefly: {error_message}. This may indicate a change in the API format."
+    },
+    "unexpected_error": {
+      "title": "Unexpected Error",
+      "description": "An unexpected error occurred while updating Firefly data: {error_message}. Please check the logs for more details."
+    }
+  },
   "services": {
     "set_task_due_date": {
       "name": "Set task due date",

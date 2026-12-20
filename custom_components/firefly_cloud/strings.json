@@ -63,7 +63,7 @@
     },
     "rate_limit_error": {
       "title": "Rate Limit Exceeded",
-      "description": "Too many requests to Firefly API. Consider increasing the update interval to {update_interval} minutes or higher."
+      "description": "Firefly is limiting how often Home Assistant can request data. The integration retries automatically every {update_interval} minutes and this issue clears on the next successful update. If it keeps happening, check whether something else is also using this Firefly account heavily."
     },
     "data_error": {
       "title": "Data Processing Error",

@@ -141,8 +141,8 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
         except FireflyRateLimitError as err:
             self._track_failure("FireflyRateLimitError")
             _LOGGER.warning("Rate limit error while updating Firefly data: %s", err)
-            # Rate limit - immediate notification with interval suggestion
-            update_interval_minutes = int(DEFAULT_SCAN_INTERVAL.total_seconds() / 60) + 5
+            # Rate limit - immediate notification; the interval is fixed, so the issue says when it retries
+            update_interval_minutes = int(DEFAULT_SCAN_INTERVAL.total_seconds() / 60)
             self._create_issue(
                 "rate_limit_error",
                 "rate_limit_error",
