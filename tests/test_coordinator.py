@@ -1809,3 +1809,81 @@ async def test_update_fills_in_subjects(hass: HomeAssistant, mock_api):
     data = await coordinator._async_update_data()
     [task] = next(iter(data.children.values())).tasks
     assert task.subject == "Year 8 Performing Arts"
+
+
+# One child failing
+
+
+def _tasks_failing_for(failing_guid, err, mock_api):
+    """Make get_tasks raise err for one child and return the usual tasks for the rest."""
+    tasks = mock_api.get_tasks.return_value
+
+    async def tasks_for(student_guid):
+        if student_guid == failing_guid:
+            raise err
+        return tasks
+
+    return tasks_for
+
+
+@pytest.mark.asyncio
+async def test_one_child_failing_leaves_it_out_and_raises_its_issue(hass: HomeAssistant, mock_api):
+    """A child Firefly won't return is left out (its entities go unavailable) and its issue is raised, not cleared."""
+    from unittest.mock import patch
+
+    from custom_components.firefly_cloud.exceptions import FireflyRateLimitError
+
+    mock_api.get_tasks.side_effect = _tasks_failing_for("b", FireflyRateLimitError("slow down"), mock_api)
+    coordinator = FireflyUpdateCoordinator(hass=hass, api=mock_api, children_guids=["a", "b"])
+
+    with patch("custom_components.firefly_cloud.coordinator.ir") as mock_ir:
+        data = await coordinator._async_update_data()
+
+    assert list(data.children) == ["a"]
+    assert data.child("b") is None
+    mock_ir.async_create_issue.assert_called_once()
+    assert mock_ir.async_create_issue.call_args[0][2] == "rate_limit_error"
+    mock_ir.async_delete_issue.assert_not_called()
+    assert coordinator.statistics["failed_updates"] == 1
+
+
+@pytest.mark.asyncio
+async def test_one_child_failing_repeatedly_raises_the_connection_issue(hass: HomeAssistant, mock_api):
+    """The usual thresholds apply to a single child's failures, until a fully successful update."""
+    from unittest.mock import patch
+
+    mock_api.get_tasks.side_effect = _tasks_failing_for("b", FireflyConnectionError("down"), mock_api)
+    coordinator = FireflyUpdateCoordinator(hass=hass, api=mock_api, children_guids=["a", "b"])
+
+    with patch("custom_components.firefly_cloud.coordinator.ir") as mock_ir:
+        for _ in range(3):
+            await coordinator._async_update_data()
+        mock_ir.async_create_issue.assert_called_once()
+        assert mock_ir.async_create_issue.call_args[0][2] == "connection_error"
+
+        mock_api.get_tasks.side_effect = None
+        data = await coordinator._async_update_data()
+
+    assert sorted(data.children) == ["a", "b"]
+    assert coordinator.consecutive_failures == 0
+    mock_ir.async_delete_issue.assert_any_call(hass, "firefly_cloud", "connection_error")
+
+
+@pytest.mark.asyncio
+async def test_one_child_auth_error_fails_the_update(hass: HomeAssistant, mock_api):
+    """An authentication error for any child still starts reauthentication."""
+    mock_api.get_tasks.side_effect = _tasks_failing_for("b", FireflyAuthenticationError("no"), mock_api)
+    coordinator = FireflyUpdateCoordinator(hass=hass, api=mock_api, children_guids=["a", "b"])
+
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._async_update_data()
+
+
+@pytest.mark.asyncio
+async def test_every_child_failing_fails_the_update(hass: HomeAssistant, mock_api):
+    """When no child can be fetched, the update fails as before."""
+    mock_api.get_tasks.side_effect = FireflyConnectionError("down")
+    coordinator = FireflyUpdateCoordinator(hass=hass, api=mock_api, children_guids=["a", "b"])
+
+    with pytest.raises(UpdateFailed, match="Connection error"):
+        await coordinator._async_update_data()

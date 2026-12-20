@@ -92,8 +92,13 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
             "error_counts": {},  # Track errors by type
         }
 
-    async def _async_update_data(self) -> FireflyData:  # pylint: disable=too-many-statements
-        """Fetch data from Firefly API."""
+    async def _async_update_data(self) -> FireflyData:
+        """Fetch data from Firefly API.
+
+        A child whose fetch fails is left out (its entities go unavailable) and the
+        error is reported as usual, while the other children update. Only when every
+        child fails does the update fail; an authentication error always fails it.
+        """
         update_time = datetime.now(timezone.utc).isoformat()
         self.statistics["total_updates"] += 1
         self.statistics["last_update_time"] = update_time
@@ -109,38 +114,39 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
             target_guids = self.children_guids if self.children_guids else [self._user_info["guid"]]
 
             # Fetch data for all children
-            children_data = await self._fetch_all_children_data(target_guids, date_ranges, now)
+            children_data, failures = await self._fetch_all_children_data(target_guids, date_ranges, now)
+        except Exception as err:
+            raise self._handle_error(err) from err
 
-            data = FireflyData(children=children_data, user_info=self._user_info, last_updated=now)
+        data = FireflyData(children=children_data, user_info=self._user_info, last_updated=now)
+        self._log_update_statistics(children_data)
 
-            self._log_update_statistics(children_data)
-
+        if failures:
+            # Some children updated: report the failure without failing the update or dismissing issues
+            for guid, failure in failures.items():
+                _LOGGER.warning("Could not update Firefly data for %s: %s", self._extract_child_name(guid), failure)
+            self._handle_error(next(iter(failures.values())))
+        else:
             # Update succeeded - reset counters and dismiss issues
             self._handle_update_success(update_time)
 
-            return data
+        return data
 
-        except FireflyTokenExpiredError as err:
+    def _handle_error(self, err: Exception) -> Exception:  # pylint: disable=too-many-return-statements
+        """Count and log an update error, raise its repair issue if due, and return the exception to raise."""
+        if isinstance(err, FireflyTokenExpiredError):
             self._track_failure("FireflyTokenExpiredError")
             _LOGGER.warning("Firefly authentication token expired, reauthentication required")
             # Token expired - immediate notification
-            self._create_issue(
-                "authentication_error",
-                "authentication_error",
-                severity=ir.IssueSeverity.ERROR,
-            )
-            raise ConfigEntryAuthFailed("Authentication token expired") from err
-        except FireflyAuthenticationError as err:
+            self._create_issue("authentication_error", "authentication_error", severity=ir.IssueSeverity.ERROR)
+            return ConfigEntryAuthFailed("Authentication token expired")
+        if isinstance(err, FireflyAuthenticationError):
             self._track_failure("FireflyAuthenticationError")
             _LOGGER.error("Firefly authentication error: %s", err)
             # Authentication error - immediate notification
-            self._create_issue(
-                "authentication_error",
-                "authentication_error",
-                severity=ir.IssueSeverity.ERROR,
-            )
-            raise ConfigEntryAuthFailed(f"Authentication error: {err}") from err
-        except FireflyConnectionError as err:
+            self._create_issue("authentication_error", "authentication_error", severity=ir.IssueSeverity.ERROR)
+            return ConfigEntryAuthFailed(f"Authentication error: {err}")
+        if isinstance(err, FireflyConnectionError):
             self._track_failure("FireflyConnectionError")
             self.consecutive_failures += 1
             _LOGGER.warning(
@@ -155,9 +161,8 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
                     severity=ir.IssueSeverity.WARNING,
                     translation_placeholders={"consecutive_failures": str(self.consecutive_failures)},
                 )
-
-            raise UpdateFailed(f"Connection error: {err}") from err
-        except FireflyRateLimitError as err:
+            return UpdateFailed(f"Connection error: {err}")
+        if isinstance(err, FireflyRateLimitError):
             self._track_failure("FireflyRateLimitError")
             _LOGGER.warning("Rate limit error while updating Firefly data: %s", err)
             # Rate limit - immediate notification; the interval is fixed, so the issue says when it retries
@@ -168,8 +173,8 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
                 severity=ir.IssueSeverity.WARNING,
                 translation_placeholders={"update_interval": str(update_interval_minutes)},
             )
-            raise UpdateFailed("Rate limit exceeded") from err
-        except FireflyDataError as err:
+            return UpdateFailed("Rate limit exceeded")
+        if isinstance(err, FireflyDataError):
             self._track_failure("FireflyDataError")
             self.consecutive_data_errors += 1
             _LOGGER.error("Data processing error: %s (error %d)", err, self.consecutive_data_errors)
@@ -182,23 +187,21 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
                     severity=ir.IssueSeverity.WARNING,
                     translation_placeholders={"error_message": str(err)},
                 )
+            return UpdateFailed(f"Data processing error: {err}")
 
-            raise UpdateFailed(f"Data processing error: {err}") from err
-        except Exception as err:
-            self._track_failure("UnexpectedError")
-            self.consecutive_failures += 1
-            _LOGGER.exception("Unexpected error updating Firefly data (failure %d)", self.consecutive_failures)
+        self._track_failure("UnexpectedError")
+        self.consecutive_failures += 1
+        _LOGGER.error("Unexpected error updating Firefly data (failure %d)", self.consecutive_failures, exc_info=err)
 
-            # Only notify after 2 consecutive unexpected errors
-            if self.consecutive_failures >= 2:
-                self._create_issue(
-                    "unexpected_error",
-                    "unexpected_error",
-                    severity=ir.IssueSeverity.ERROR,
-                    translation_placeholders={"error_message": str(err)},
-                )
-
-            raise UpdateFailed(f"Unexpected error: {err}") from err
+        # Only notify after 2 consecutive unexpected errors
+        if self.consecutive_failures >= 2:
+            self._create_issue(
+                "unexpected_error",
+                "unexpected_error",
+                severity=ir.IssueSeverity.ERROR,
+                translation_placeholders={"error_message": str(err)},
+            )
+        return UpdateFailed(f"Unexpected error: {err}")
 
     async def _ensure_user_and_children_info(self) -> None:
         """Ensure user info and children info are fetched."""
@@ -222,16 +225,33 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
 
     async def _fetch_all_children_data(
         self, target_guids: List[str], date_ranges: Dict[str, datetime], now: datetime
-    ) -> Dict[str, ChildData]:
-        """Fetch data for all children, then build it.
+    ) -> tuple[Dict[str, ChildData], Dict[str, Exception]]:
+        """Fetch data for all children, then build it; return the children built and each failed child's error.
 
-        Every child is fetched before any is built, so a failure part way through
-        leaves the stored dashboard changes and the last fetch exactly as they were.
+        Every child is fetched before any is built, so an authentication error part
+        way through leaves the stored dashboard changes and the last fetch exactly as
+        they were. A child whose fetch fails (for any other reason) is left out, so
+        one inaccessible child doesn't take the others down.
+
+        Raises:
+            FireflyAuthenticationError: any child's fetch was refused for authentication.
+            Exception: every child's fetch failed (the first child's error).
         """
-        raw_by_child = {guid: await self._fetch_child_raw(guid, date_ranges) for guid in target_guids}
+        raw_by_child: Dict[str, Dict[str, Any]] = {}
+        failures: Dict[str, Exception] = {}
+        for guid in target_guids:
+            try:
+                raw_by_child[guid] = await self._fetch_child_raw(guid, date_ranges)
+            except FireflyAuthenticationError:
+                raise
+            except Exception as err:  # pylint: disable=broad-except
+                failures[guid] = err
+        if failures and not raw_by_child:
+            # Every child failed: fail the whole update with the first error
+            raise next(iter(failures.values()))
         children_data = {guid: self._build_child_data(guid, raw, now) for guid, raw in raw_by_child.items()}
         self._last_raw = raw_by_child
-        return children_data
+        return children_data, failures
 
     async def _fetch_child_raw(self, child_guid: str, date_ranges: Dict[str, datetime]) -> Dict[str, Any]:
         """Fetch a single child's raw Firefly data."""

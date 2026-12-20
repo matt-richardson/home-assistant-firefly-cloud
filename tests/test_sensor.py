@@ -283,6 +283,10 @@ async def test_sensor_availability(mock_coordinator, mock_config_entry):
     mock_coordinator.data = None
     assert sensor.available is False
 
+    # Unavailable when the update succeeded for other children but not this one
+    mock_coordinator.data = make_data(make_child("another-child", today=date.today()))
+    assert sensor.available is False
+
 
 @pytest.mark.asyncio
 async def test_sensor_device_info(mock_coordinator, mock_config_entry):
