@@ -19,7 +19,7 @@ from .const import (
     DEFAULT_TASK_LOOKAHEAD_DAYS,
     DOMAIN,
 )
-from .coordinator import FireflyUpdateCoordinator
+from .coordinator import FireflyUpdateCoordinator, async_delete_entry_issues
 from .entry_config import entry_option
 from .exceptions import FireflyAuthenticationError, FireflyConnectionError, FireflyTokenExpiredError
 from .frontend import async_register_frontend
@@ -95,6 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
         task_lookahead_days=task_lookahead_days,
         children_guids=children_guids,
         change_store=change_store,
+        config_entry=entry,
     )
 
     # Fetch initial data
@@ -143,6 +144,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if coordinator and getattr(coordinator, "change_store", None) is not None:
             await coordinator.change_store.async_flush()
 
+        # Its repair issues are about this setup; a reload or reauth starts afresh
+        async_delete_entry_issues(hass, entry.entry_id)
+
         # Clean up hass.data if this was the last entry
         if not hass.data[DOMAIN]:
             hass.data.pop(DOMAIN)
@@ -153,5 +157,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete the entry's saved task changes when it's removed."""
+    """Delete the entry's saved task changes and repair issues when it's removed."""
+    async_delete_entry_issues(hass, entry.entry_id)
     await TaskChangeStore(hass, entry.entry_id).async_remove()

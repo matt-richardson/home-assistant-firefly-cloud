@@ -5,7 +5,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -26,6 +27,21 @@ from .task_changes import TaskChangeStore, apply_changes
 
 _LOGGER = logging.getLogger(__name__)
 
+# Repair issues the coordinator raises; each config entry gets its own copy (see issue_id)
+ISSUE_KEYS = ("connection_error", "authentication_error", "rate_limit_error", "data_error", "unexpected_error")
+
+
+def issue_id(key: str, entry_id: str | None) -> str:
+    """Return the repair issue ID for an entry, so two entries' issues don't replace or clear each other."""
+    return f"{key}_{entry_id}" if entry_id else key
+
+
+@callback
+def async_delete_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete every repair issue raised for a config entry (on unload or removal)."""
+    for key in ISSUE_KEYS:
+        ir.async_delete_issue(hass, DOMAIN, issue_id(key, entry_id))
+
 
 class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: disable=too-many-instance-attributes
     """Class to manage fetching Firefly data."""
@@ -40,11 +56,14 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
         task_lookahead_days: float = DEFAULT_TASK_LOOKAHEAD_DAYS,
         children_guids: Optional[List[str]] = None,
         change_store: Optional[TaskChangeStore] = None,
+        *,
+        config_entry: Optional[ConfigEntry] = None,
     ) -> None:
         """Initialize the coordinator."""
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=DEFAULT_SCAN_INTERVAL,
         )
@@ -291,27 +310,32 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
         # Final fallback to GUID
         return child_guid
 
+    @property
+    def _entry_id(self) -> Optional[str]:
+        return self.config_entry.entry_id if self.config_entry else None
+
     def _create_issue(
         self,
-        issue_id: str,
+        key: str,
         translation_key: str,
         severity: ir.IssueSeverity = ir.IssueSeverity.ERROR,
         translation_placeholders: Optional[Dict[str, str]] = None,
     ) -> None:
-        """Create or update an issue in the issue registry."""
+        """Create or update this entry's copy of an issue in the issue registry."""
         ir.async_create_issue(
             self.hass,
             DOMAIN,
-            issue_id,
+            issue_id(key, self._entry_id),
+            config_entry_id=self._entry_id,
             is_fixable=False,
             severity=severity,
             translation_key=translation_key,
             translation_placeholders=translation_placeholders or {},
         )
 
-    def _dismiss_issue(self, issue_id: str) -> None:
-        """Dismiss an issue from the issue registry."""
-        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+    def _dismiss_issue(self, key: str) -> None:
+        """Dismiss this entry's copy of an issue from the issue registry."""
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id(key, self._entry_id))
 
     def _handle_update_success(self, update_time: str) -> None:
         """Handle successful update."""
@@ -323,11 +347,8 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
         self.statistics["last_success_time"] = update_time
 
         # Dismiss any existing issues
-        self._dismiss_issue("connection_error")
-        self._dismiss_issue("authentication_error")
-        self._dismiss_issue("rate_limit_error")
-        self._dismiss_issue("data_error")
-        self._dismiss_issue("unexpected_error")
+        for key in ISSUE_KEYS:
+            self._dismiss_issue(key)
 
     def _track_failure(self, error_type: str) -> None:
         """Track update failure statistics."""
