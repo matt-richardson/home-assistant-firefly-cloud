@@ -938,6 +938,33 @@ async def test_config_flow_is_matching() -> None:
 
 
 @pytest.mark.asyncio
+async def test_form_school_without_https(
+    hass: HomeAssistant, mock_setup_entry
+) -> None:  # pylint: disable=unused-argument
+    """A school Firefly serves over plain HTTP is refused, so the login token never goes unencrypted."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+
+    school_info = {
+        "enabled": True,
+        "name": "Test School",
+        "host": "testschool.fireflycloud.net",
+        "ssl": False,
+        "url": "http://testschool.fireflycloud.net",
+        "device_id": "test-device-123",
+    }
+
+    with (
+        patch("homeassistant.helpers.aiohttp_client.async_get_clientsession"),
+        patch("custom_components.firefly_cloud.api.FireflyAPIClient.get_school_info", return_value=school_info),
+    ):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"school_code": "testschool"})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"base": "insecure_school"}
+
+
+@pytest.mark.asyncio
 async def test_form_school_disabled(hass: HomeAssistant, mock_setup_entry) -> None:  # pylint: disable=unused-argument
     """Test school disabled error during user flow."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
