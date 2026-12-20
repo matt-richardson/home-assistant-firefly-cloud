@@ -151,7 +151,14 @@ class TestFireflyTodoListEntity:
         assert item.due == date(2023, 12, 25)
         assert "Set by: Ms. Johnson" in item.description
         assert "Build a volcano model" in item.description
-        assert len(item.uid) <= 50  # Ensure UID is within limits
+        assert item.uid == "test123"
+
+    def test_todo_uid_unchanged_when_title_changes(self, todo_entity):
+        """The uid is the task id alone, so renaming a task keeps the same item."""
+        before = todo_entity._create_todo_item(make_task("t1", title="Essay"), TodoItemStatus.NEEDS_ACTION)
+        after = todo_entity._create_todo_item(make_task("t1", title="Essay (revised)"), TodoItemStatus.NEEDS_ACTION)
+
+        assert before.uid == after.uid == "t1"
 
     def test_todo_due_is_date(self, todo_entity):
         """The todo due is the calendar date, with no time."""
