@@ -9,7 +9,6 @@ from urllib.parse import quote
 from uuid import uuid4
 
 import aiohttp
-import async_timeout
 from lxml import etree
 
 from .const import (
@@ -98,7 +97,7 @@ class FireflyAPIClient:
         url = f"{FIREFLY_APP_GATEWAY}{school_code}"
 
         try:
-            async with async_timeout.timeout(TIMEOUT_SECONDS):
+            async with asyncio.timeout(TIMEOUT_SECONDS):
                 async with session.get(url) as response:
                     response.raise_for_status()
                     content = await response.text()
@@ -153,7 +152,7 @@ class FireflyAPIClient:
         url = f"{self._host}{FIREFLY_API_VERSION_PATH}"
 
         try:
-            async with async_timeout.timeout(TIMEOUT_SECONDS):
+            async with asyncio.timeout(TIMEOUT_SECONDS):
                 async with self._session.get(url) as response:
                     response.raise_for_status()
                     content = await response.text()
@@ -195,7 +194,7 @@ class FireflyAPIClient:
         }
 
         try:
-            async with async_timeout.timeout(TIMEOUT_SECONDS):
+            async with asyncio.timeout(TIMEOUT_SECONDS):
                 async with self._session.get(url, params=params) as response:
                     if response.status == 401:
                         _LOGGER.debug("Token verification returned HTTP 401")
@@ -272,7 +271,7 @@ class FireflyAPIClient:
 
         for attempt in range(MAX_RETRIES):
             try:
-                async with async_timeout.timeout(TIMEOUT_SECONDS):
+                async with asyncio.timeout(TIMEOUT_SECONDS):
                     async with self._session.post(url, params=params, data=data, headers=headers) as response:
                         if response.status == 401:
                             raise FireflyTokenExpiredError("Authentication token expired")
@@ -440,7 +439,7 @@ class FireflyAPIClient:
 
         for attempt in range(MAX_RETRIES):
             try:
-                async with async_timeout.timeout(TIMEOUT_SECONDS):
+                async with asyncio.timeout(TIMEOUT_SECONDS):
                     async with self._session.get(url, params=params) as response:
                         if response.status == 401:
                             raise FireflyTokenExpiredError("Authentication token expired")
@@ -566,7 +565,7 @@ class FireflyAPIClient:
         """Fetch one page of the task listing, with retries."""
         for attempt in range(MAX_RETRIES):
             try:
-                async with async_timeout.timeout(TIMEOUT_SECONDS):
+                async with asyncio.timeout(TIMEOUT_SECONDS):
                     async with self._session.post(
                         f"{self._host}{FIREFLY_TASK_LISTING_PATH}",
                         params={"ffauth_device_id": self._device_id, "ffauth_secret": self._secret},
