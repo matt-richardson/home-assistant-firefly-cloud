@@ -77,6 +77,10 @@ class FireflyCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
 
                 if not self._school_info["enabled"]:
                     errors["base"] = "school_disabled"
+                elif not str(self._school_info["url"]).startswith("https://"):
+                    # The login token is sent with every request, so never over plain HTTP
+                    _LOGGER.warning("Firefly reports %s without HTTPS; refusing to connect", self._school_info["url"])
+                    errors["base"] = "insecure_school"
                 else:
                     # Check for existing entries with the same school
                     await self.async_set_unique_id(user_input[CONF_SCHOOL_CODE])
