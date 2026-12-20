@@ -275,7 +275,6 @@ class FireflyUpdateCoordinator(DataUpdateCoordinator[FireflyData]):  # pylint: d
             name=self._extract_child_name(child_guid),
             tasks=tuple(apply_changes(self.change_store, child_guid, tasks, now)),
             lessons=self._build_lessons(raw["events"]),
-            today=now.date(),
             lookahead_days=self.task_lookahead_days,
         )
 

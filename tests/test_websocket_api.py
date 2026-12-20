@@ -19,7 +19,7 @@ def coordinator():
     coord = MagicMock()
     coord.api = AsyncMock()
     coord.task_lookahead_days = 7
-    coord.data = make_data(make_child(CHILD, today=date(2026, 11, 14)))
+    coord.data = make_data(make_child(CHILD))
     return coord
 
 

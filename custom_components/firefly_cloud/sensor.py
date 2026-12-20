@@ -166,12 +166,13 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
 
     def _calculate_sensor_value(self, child: ChildData) -> Optional[str | int]:
         """Calculate the sensor value based on sensor type."""
+        today = dates.get_offset_time().date()
         if self._sensor_type == SENSOR_UPCOMING_TASKS:
-            return len(child.upcoming)
+            return len(child.upcoming(today))
         if self._sensor_type == SENSOR_TASKS_DUE_TODAY:
-            return len(child.due_today)
+            return len(child.due_today(today))
         if self._sensor_type == SENSOR_OVERDUE_TASKS:
-            return len(child.overdue)
+            return len(child.overdue(today))
         if self._sensor_type == SENSOR_CURRENT_CLASS:
             return self._get_current_class(child)
         if self._sensor_type == SENSOR_NEXT_CLASS:
@@ -206,8 +207,8 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
 
     def _get_upcoming_tasks_attributes(self, child: ChildData) -> Dict[str, Any]:
         """Get attributes for upcoming tasks sensor."""
-        overdue_tasks = child.overdue
-        now = dates.get_offset_time()
+        today = dates.get_offset_time().date()
+        overdue_tasks = child.overdue(today)
 
         return {
             "tasks": [
@@ -217,10 +218,10 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
                     **_change_attributes(task),
                     "due_date": dates.local_midnight(task.due).isoformat() if task.due else None,
                     "due_date_formatted": (task.due.strftime("%A, %d %B %Y") if task.due else None),
-                    "days_until_due": ((task.due - now.date()).days if task.due else None),
+                    "days_until_due": ((task.due - today).days if task.due else None),
                     "setter": task.setter,
                 }
-                for task in child.upcoming
+                for task in child.upcoming(today)
             ],
             "overdue_count": len(overdue_tasks),
             "overdue_tasks": [
@@ -229,7 +230,7 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
                     "subject": UNKNOWN_SUBJECT if task.subject is None else task.subject,
                     **_change_attributes(task),
                     "due_date_formatted": (task.due.strftime("%A, %d %B %Y") if task.due else None),
-                    "days_overdue": ((now.date() - task.due).days if task.due else 0),
+                    "days_overdue": ((today - task.due).days if task.due else 0),
                 }
                 for task in overdue_tasks
             ],
@@ -246,13 +247,13 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
                     "setter": task.setter,
                     "description": _description(task),
                 }
-                for task in child.due_today
+                for task in child.due_today(dates.get_offset_time().date())
             ],
         }
 
     def _get_overdue_tasks_attributes(self, child: ChildData) -> Dict[str, Any]:
         """Get attributes for overdue tasks sensor."""
-        now = dates.get_offset_time()
+        today = dates.get_offset_time().date()
 
         return {
             "tasks": [
@@ -262,11 +263,11 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-man
                     **_change_attributes(task),
                     "due_date": dates.local_midnight(task.due).isoformat() if task.due else None,
                     "due_date_formatted": (task.due.strftime("%A, %d %B %Y") if task.due else None),
-                    "days_overdue": ((now.date() - task.due).days if task.due else 0),
+                    "days_overdue": ((today - task.due).days if task.due else 0),
                     "setter": task.setter,
                     "description": _description(task),
                 }
-                for task in child.overdue
+                for task in child.overdue(today)
             ],
         }
 

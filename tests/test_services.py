@@ -38,7 +38,6 @@ def coordinator():
                 make_task("69040", title="Model Car", due=date(2026, 11, 11)),
                 make_task("70000", title="Far away", due=date(2026, 12, 20)),
             ],
-            today=date(2026, 11, 10),
         )
     )
     return coord

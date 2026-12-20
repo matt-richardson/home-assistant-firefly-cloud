@@ -5,7 +5,7 @@ import os
 import sys
 import zoneinfo
 from contextlib import ExitStack
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -498,14 +498,13 @@ def make_lesson(  # pylint: disable=too-many-arguments
     )
 
 
-def make_child(guid="child-1", *, tasks=(), lessons=(), today: date, lookahead_days=7, name="Test Child") -> ChildData:
+def make_child(guid="child-1", *, tasks=(), lessons=(), lookahead_days=7, name="Test Child") -> ChildData:
     """Build a ChildData; lessons are sorted by start like the coordinator does."""
     return ChildData(
         guid=guid,
         name=name,
         tasks=tuple(tasks),
         lessons=tuple(sorted(lessons, key=lambda lesson: lesson.start)),
-        today=today,
         lookahead_days=lookahead_days,
     )
 

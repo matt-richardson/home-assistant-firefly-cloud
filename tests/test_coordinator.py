@@ -19,6 +19,13 @@ from custom_components.firefly_cloud.models import ChildData, FireflyData, Lesso
 from tests.conftest import firefly_due
 
 
+def _today():
+    """Today's local date, as the entities read it."""
+    from custom_components.firefly_cloud.dates import get_offset_time
+
+    return get_offset_time().date()
+
+
 @pytest.mark.asyncio
 async def test_coordinator_init(hass: HomeAssistant, mock_api):
     """Test coordinator initialization."""
@@ -159,8 +166,8 @@ async def test_coordinator_filter_tasks_due_today(hass: HomeAssistant, mock_api)
     child_guid = list(data.children)[0]
     child_data = data.child(child_guid)
 
-    assert len(child_data.due_today) == 1
-    assert child_data.due_today[0].title == "Submit Report"
+    assert len(child_data.due_today(_today())) == 1
+    assert child_data.due_today(_today())[0].title == "Submit Report"
 
 
 @pytest.mark.asyncio
@@ -194,8 +201,8 @@ async def test_coordinator_filter_overdue_tasks(hass: HomeAssistant, mock_api):
     child_guid = list(data.children)[0]
     child_data = data.child(child_guid)
 
-    assert len(child_data.overdue) == 1
-    assert child_data.overdue[0].title == "Late Assignment"
+    assert len(child_data.overdue(_today())) == 1
+    assert child_data.overdue(_today())[0].title == "Late Assignment"
 
 
 @pytest.mark.asyncio
@@ -321,8 +328,8 @@ async def test_coordinator_task_lookahead_filtering(hass: HomeAssistant, mock_ap
     child_data = data.child(child_guid)
 
     # Upcoming tasks should only include the near task
-    assert len(child_data.upcoming) == 1
-    assert child_data.upcoming[0].title == "Near Task"
+    assert len(child_data.upcoming(_today())) == 1
+    assert child_data.upcoming(_today())[0].title == "Near Task"
 
     # All tasks should include both
     assert len(child_data.tasks) == 2
@@ -553,9 +560,9 @@ async def test_coordinator_empty_api_responses(hass: HomeAssistant, mock_api):
 
     assert len(child_data.lessons) == 0
     assert len(child_data.tasks) == 0
-    assert len(child_data.upcoming) == 0
-    assert len(child_data.due_today) == 0
-    assert len(child_data.overdue) == 0
+    assert len(child_data.upcoming(_today())) == 0
+    assert len(child_data.due_today(_today())) == 0
+    assert len(child_data.overdue(_today())) == 0
 
 
 @pytest.mark.asyncio
@@ -677,7 +684,7 @@ async def test_coordinator_task_lookahead_zero_days(hass: HomeAssistant, mock_ap
     child_data = data.child(child_guid)
 
     # Upcoming tasks should be empty with 0 lookahead
-    assert len(child_data.upcoming) == 0
+    assert len(child_data.upcoming(_today())) == 0
     # All tasks should still include it
     assert len(child_data.tasks) == 1
 
@@ -730,7 +737,7 @@ async def test_coordinator_completed_tasks_filtering(hass: HomeAssistant, mock_a
     assert len(child_data.tasks) == 2
 
     # The coordinator currently doesn't filter by completion status, so both tasks should be included
-    upcoming_titles = [task.title for task in child_data.upcoming]
+    upcoming_titles = [task.title for task in child_data.upcoming(_today())]
     assert "Todo Task" in upcoming_titles
     # Note: Current implementation doesn't filter out completed tasks
     assert "Completed Task" in upcoming_titles
@@ -843,7 +850,7 @@ async def test_coordinator_data_structure(hass: HomeAssistant, mock_api):
         [task] = child_data.tasks
         assert isinstance(task, Task)
         assert (task.id, task.title, task.subject) == ("task-1", "Math Homework", "Mathematics")
-        assert child_data.upcoming == [task]
+        assert child_data.upcoming(_today()) == [task]
 
 
 @pytest.mark.asyncio
@@ -987,7 +994,7 @@ async def test_coordinator_process_tasks_invalid_due_date(hass: HomeAssistant, m
 
     # Task should still be in all tasks but filtered from date-based lists
     assert len(child_data.tasks) == 1
-    assert len(child_data.upcoming) == 0
+    assert len(child_data.upcoming(_today())) == 0
 
 
 @pytest.mark.asyncio
@@ -1157,7 +1164,7 @@ async def test_coordinator_keeps_task_missing_fields(hass: HomeAssistant, mock_a
     assert task.title == "Untitled Task"
     assert task.description == "Task missing critical fields"
     assert task.due is None
-    assert child_data.upcoming == child_data.overdue == child_data.due_today == []
+    assert child_data.upcoming(_today()) == child_data.overdue(_today()) == child_data.due_today(_today()) == []
 
 
 @pytest.mark.asyncio
@@ -1711,9 +1718,9 @@ async def _refreshed_child(coordinator, tasks):
 async def test_due_today_all_day_local(date_coordinator):
     """A task due today is due all day, and not overdue in the evening."""
     child = await _refreshed_child(date_coordinator, [_task("2026-11-20T00:00:00")])
-    assert child.today == date(2026, 11, 20)
-    assert len(child.due_today) == 1
-    assert child.overdue == []
+    assert _today() == date(2026, 11, 20)
+    assert len(child.due_today(_today())) == 1
+    assert child.overdue(_today()) == []
 
 
 @pytest.mark.asyncio
@@ -1721,8 +1728,8 @@ async def test_due_today_all_day_local(date_coordinator):
 async def test_overdue_from_next_day(date_coordinator):
     """A task becomes overdue the day after its due date."""
     child = await _refreshed_child(date_coordinator, [_task("2026-11-20T00:00:00")])
-    assert child.today == date(2026, 11, 21)
-    assert len(child.overdue) == 1
+    assert _today() == date(2026, 11, 21)
+    assert len(child.overdue(_today())) == 1
 
 
 @pytest.mark.asyncio
@@ -1730,8 +1737,8 @@ async def test_overdue_from_next_day(date_coordinator):
 async def test_upcoming_window_is_today_plus_lookahead_exclusive(date_coordinator):
     """The lookahead window includes today + 6 days and excludes today + 7."""
     child = await _refreshed_child(date_coordinator, [_task("2026-11-20T00:00:00"), _task("2026-11-21T00:00:00")])
-    assert child.today == date(2026, 11, 14)
-    assert [t.title for t in child.upcoming] == ["due 2026-11-20T00:00:00"]
+    assert _today() == date(2026, 11, 14)
+    assert [t.title for t in child.upcoming(_today())] == ["due 2026-11-20T00:00:00"]
 
 
 @pytest.mark.asyncio
@@ -1739,10 +1746,10 @@ async def test_upcoming_window_is_today_plus_lookahead_exclusive(date_coordinato
 async def test_filters_skip_bad_due_dates(date_coordinator):
     """Missing or junk due dates are left out of every filter."""
     child = await _refreshed_child(date_coordinator, [_task(None), _task(""), _task("not-a-date")])
-    assert child.today == date(2026, 11, 14)
+    assert _today() == date(2026, 11, 14)
     assert len(child.tasks) == 3
-    assert child.upcoming == []
-    assert child.overdue == []
+    assert child.upcoming(_today()) == []
+    assert child.overdue(_today()) == []
 
 
 @pytest.mark.asyncio
@@ -1750,8 +1757,8 @@ async def test_filters_skip_bad_due_dates(date_coordinator):
 async def test_overdue_skips_completed(date_coordinator):
     """Completed tasks are never overdue."""
     child = await _refreshed_child(date_coordinator, [_task("2026-11-01T00:00:00") | {"completionStatus": "Completed"}])
-    assert child.today == date(2026, 11, 14)
-    assert child.overdue == []
+    assert _today() == date(2026, 11, 14)
+    assert child.overdue(_today()) == []
 
 
 @pytest.mark.asyncio
@@ -1776,8 +1783,8 @@ async def test_update_uses_local_today(hass: HomeAssistant, mock_api, melbourne)
     data = await coordinator._async_update_data()
 
     child = next(iter(data.children.values()))
-    assert [t.title for t in child.due_today] == ["Due 20th"]
-    assert [t.title for t in child.overdue] == ["Due 19th"]
+    assert [t.title for t in child.due_today(_today())] == ["Due 20th"]
+    assert [t.title for t in child.overdue(_today())] == ["Due 19th"]
 
 
 @pytest.mark.asyncio
@@ -1785,8 +1792,8 @@ async def test_update_uses_local_today(hass: HomeAssistant, mock_api, melbourne)
 async def test_overdue_handles_null_completion_status(date_coordinator):
     """A task with a null completionStatus is treated as not completed, without raising."""
     child = await _refreshed_child(date_coordinator, [_task("2026-11-01T00:00:00") | {"completionStatus": None}])
-    assert child.today == date(2026, 11, 14)
-    assert len(child.overdue) == 1
+    assert _today() == date(2026, 11, 14)
+    assert len(child.overdue(_today())) == 1
 
 
 def _week_event(code, subject):

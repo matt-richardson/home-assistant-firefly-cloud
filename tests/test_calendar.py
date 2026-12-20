@@ -39,8 +39,8 @@ def _lesson(start, end, subject, location, description, guild, attendees):
 def _set_lessons(coordinator, *lessons, guid="test-child-123"):
     """Replace a child's lessons in the coordinator data."""
     coordinator.data = make_data(
-        make_child(guid, lessons=lessons, today=dt_util.now().date(), name="John Doe"),
-        make_child("test-child-456", today=dt_util.now().date(), name="Jane Doe"),
+        make_child(guid, lessons=lessons, name="John Doe"),
+        make_child("test-child-456", name="Jane Doe"),
     )
 
 
@@ -128,7 +128,7 @@ async def test_calendar_availability(mock_coordinator, mock_config_entry):
 
     # Available when coordinator has successful update and child data exists
     mock_coordinator.last_update_success = True
-    mock_coordinator.data = make_data(make_child("test-child-123", today=dt_util.now().date()))
+    mock_coordinator.data = make_data(make_child("test-child-123"))
     assert calendar.available is True
 
     # Unavailable when coordinator update failed
@@ -255,7 +255,7 @@ async def test_calendar_name_includes_child_name(mock_config_entry):
     """Test calendar name includes child name when available."""
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.data = make_data(make_child("child-123", today=dt_util.now().date(), name="John Doe"))
+    coordinator.data = make_data(make_child("child-123", name="John Doe"))
 
     calendar = FireflyCalendar(coordinator, mock_config_entry, "child-123")
 
@@ -268,7 +268,7 @@ async def test_calendar_name_fallback_to_guid(mock_config_entry):
     """Test calendar name falls back to GUID when no name available."""
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.data = make_data(make_child("child-123", today=dt_util.now().date(), name=None))
+    coordinator.data = make_data(make_child("child-123", name=None))
 
     calendar = FireflyCalendar(coordinator, mock_config_entry, "child-123")
 
@@ -301,10 +301,9 @@ async def test_calendar_multiple_children_setup(hass: HomeAssistant):
     )
 
     coordinator = MagicMock()
-    today = dt_util.now().date()
     coordinator.data = make_data(
-        make_child("child-1", today=today, name="Child One"),
-        make_child("child-2", today=today, name="Child Two"),
+        make_child("child-1", name="Child One"),
+        make_child("child-2", name="Child Two"),
         user_info={"username": "parent", "fullname": "Parent User"},
     )
 
@@ -458,7 +457,7 @@ async def test_calendar_handles_lessons_without_timezone(hass, mock_config_entry
     )
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.data = make_data(make_child("test-child-123", lessons=[lesson], today=now.date()))
+    coordinator.data = make_data(make_child("test-child-123", lessons=[lesson]))
     calendar = FireflyCalendar(coordinator, mock_config_entry, "test-child-123")
 
     event = calendar.event
@@ -473,7 +472,7 @@ async def test_calendar_handles_lessons_without_timezone(hass, mock_config_entry
 async def test_calendar_get_events_child_without_lessons(hass, mock_config_entry):
     """A child with no lessons has no calendar events."""
     coordinator = MagicMock()
-    coordinator.data = make_data(make_child("test-child-123", today=dt_util.now().date()))
+    coordinator.data = make_data(make_child("test-child-123"))
 
     calendar = FireflyCalendar(coordinator, mock_config_entry, "test-child-123")
 
@@ -512,7 +511,6 @@ async def test_calendar_current_event_with_multiple_overlapping(hass, mock_confi
                     [],
                 ),
             ],
-            today=now.date(),
         )
     )
     coordinator.last_update_success = True

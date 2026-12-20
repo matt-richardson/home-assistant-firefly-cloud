@@ -138,14 +138,14 @@ def test_child_lists_follow_buckets():
         raw("e", "2026-11-21"),
         Task.from_firefly({"guid": "f"}),
     ]
-    child = make_child(tasks=tasks, today=TODAY)
-    assert [t.id for t in child.overdue] == ["a"]
-    assert [t.id for t in child.upcoming] == ["c", "d"]
-    assert [t.id for t in child.due_today] == ["c"]
+    child = make_child(tasks=tasks)
+    assert [t.id for t in child.overdue(TODAY)] == ["a"]
+    assert [t.id for t in child.upcoming(TODAY)] == ["c", "d"]
+    assert [t.id for t in child.due_today(TODAY)] == ["c"]
 
 
 def test_firefly_data_child():
-    child = make_child(today=TODAY)
+    child = make_child()
     data = make_data(child)
     assert data.child("child-1") is child
     assert data.child("nope") is None

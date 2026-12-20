@@ -150,33 +150,33 @@ class Task:  # pylint: disable=too-many-instance-attributes
 
 @dataclass(frozen=True)
 class ChildData:
-    """One child's tasks and lessons, bucketed relative to ``today``."""
+    """One child's tasks and lessons.
+
+    The buckets take ``today`` from the caller, who reads the current date when it
+    builds its state, rather than the date of the last fetch: after midnight the
+    data is a day old until the next refresh, and counts and days-until worked out
+    from different days would disagree.
+    """
 
     guid: str
     name: str | None
     tasks: tuple[Task, ...]
     lessons: tuple[Lesson, ...]
-    today: date
     lookahead_days: float
 
-    @property
-    def upcoming(self) -> list[Task]:
+    def upcoming(self, today: date) -> list[Task]:
         """Tasks due from today up to the lookahead."""
-        return [t for t in self.tasks if bucket(t.due, self.today, self.lookahead_days) is Bucket.THIS_WEEK]
+        return [t for t in self.tasks if bucket(t.due, today, self.lookahead_days) is Bucket.THIS_WEEK]
 
-    @property
-    def overdue(self) -> list[Task]:
+    def overdue(self, today: date) -> list[Task]:
         """Uncompleted tasks due before today."""
         return [
-            t
-            for t in self.tasks
-            if bucket(t.due, self.today, self.lookahead_days) is Bucket.OVERDUE and not t.is_completed
+            t for t in self.tasks if bucket(t.due, today, self.lookahead_days) is Bucket.OVERDUE and not t.is_completed
         ]
 
-    @property
-    def due_today(self) -> list[Task]:
+    def due_today(self, today: date) -> list[Task]:
         """Tasks due today."""
-        return [t for t in self.tasks if t.due == self.today]
+        return [t for t in self.tasks if t.due == today]
 
 
 @dataclass(frozen=True)
