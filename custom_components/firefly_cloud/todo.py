@@ -84,10 +84,6 @@ class FireflyTodoListEntity(FireflyBaseEntity, TodoListEntity):  # pylint: disab
 
     def _create_todo_item(self, task: Task, status: TodoItemStatus) -> TodoItem:
         """Create a TodoItem from a task."""
-        # Create unique ID from task data
-        uid = f"{task.id}_{task.title}"
-        uid = uid.replace(" ", "_").replace("/", "_")[:50]  # Limit length and sanitize
-
         # Create description with additional details
         description_parts = []
         if task.setter:
@@ -98,7 +94,8 @@ class FireflyTodoListEntity(FireflyBaseEntity, TodoListEntity):  # pylint: disab
         description = "\n".join(description_parts) if description_parts else None
 
         return TodoItem(
-            uid=uid,
+            # The task id alone, so the item keeps its uid when the school edits the title
+            uid=task.id,
             summary=task.title,
             status=status,
             due=task.due,
