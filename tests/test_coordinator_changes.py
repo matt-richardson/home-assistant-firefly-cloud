@@ -229,8 +229,47 @@ async def test_failed_update_keeps_changes(hass: HomeAssistant, mock_api, change
 
 
 @pytest.mark.asyncio
-async def test_partial_failure_leaves_store_and_last_fetch_untouched(hass: HomeAssistant, mock_api, change_store):
-    """If any child's fetch fails, no child's dates are observed and the last fetch is kept as it was."""
+async def test_one_child_failing_updates_the_others_and_leaves_its_changes(hass: HomeAssistant, mock_api, change_store):
+    """A child whose fetch fails is left out with its changes untouched; the other children still update."""
+    from custom_components.firefly_cloud.task_changes import set_change, task_record
+
+    mock_api.get_tasks.side_effect = None
+    mock_api.get_tasks.return_value = [_dated_task(1, 0)]
+    coordinator = FireflyUpdateCoordinator(
+        hass=hass, api=mock_api, task_lookahead_days=7, change_store=change_store, children_guids=["a", "b"]
+    )
+    coordinator.data = await coordinator._async_update_data()
+    for guid in ("a", "b"):
+        set_change(
+            change_store.state,
+            guid,
+            1,
+            firefly_due=_today(),
+            new_due=_today() + timedelta(days=5),
+            reason=None,
+            now=datetime.now(),
+        )
+
+    async def tasks_for(student_guid):
+        if student_guid == "b":
+            raise FireflyConnectionError("down")
+        return [_dated_task(1, 2)]  # the school moved child a's task
+
+    mock_api.get_tasks.side_effect = tasks_for
+    data = await coordinator._async_update_data()
+
+    assert list(data.children) == ["a"]
+    assert task_record(change_store.state, "a", 1)["school_changes"] != []
+    assert task_record(change_store.state, "b", 1)["active"] is not None
+    assert task_record(change_store.state, "b", 1)["school_changes"] == []
+    assert list(coordinator._last_raw) == ["a"]
+
+
+@pytest.mark.asyncio
+async def test_every_child_failing_fails_the_update_and_leaves_store_and_last_fetch(
+    hass: HomeAssistant, mock_api, change_store
+):
+    """If every child's fetch fails the update fails, and no dates are observed or last fetch replaced."""
     from custom_components.firefly_cloud.task_changes import set_change, task_record
 
     mock_api.get_tasks.side_effect = None
@@ -250,12 +289,7 @@ async def test_partial_failure_leaves_store_and_last_fetch_untouched(hass: HomeA
     )
     last_raw = {guid: dict(raw) for guid, raw in coordinator._last_raw.items()}
 
-    async def tasks_for(student_guid):
-        if student_guid == "b":
-            raise FireflyConnectionError("down")
-        return [_dated_task(1, 2)]  # the school moved child a's task
-
-    mock_api.get_tasks.side_effect = tasks_for
+    mock_api.get_tasks.side_effect = FireflyConnectionError("down")
     with pytest.raises(UpdateFailed):
         await coordinator._async_update_data()
 
