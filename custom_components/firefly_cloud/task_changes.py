@@ -9,6 +9,7 @@ functions over a JSON-able state, so they can be tested without Home Assistant:
         "active": Change | None,                   # the change in force, if any
         "ended": [Change + ended_at/ended_by],     # history of earlier changes
         "school_changes": [{"from", "to", "seen_at"}],
+        "missing_since": ISO time,                 # only while Firefly isn't returning it
     }}}
 
 A Change is {"new_due_date", "reason", "firefly_due_at_change", "changed_at",
@@ -20,7 +21,7 @@ date, which confirms it.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -35,6 +36,10 @@ STORAGE_KEY = f"{DOMAIN}.task_changes.{{entry_id}}"
 ENDED_UNDONE = "undone"
 ENDED_SCHOOL_CHANGED = "school_changed"
 ENDED_REPLACED = "replaced"
+
+# How long a task must be missing from Firefly's open tasks before its record is
+# dropped, so one short or failed response doesn't wipe changes and their history
+MISSING_GRACE = timedelta(days=2)
 
 
 def _iso(day: date | None) -> str | None:
@@ -62,15 +67,24 @@ def observe_firefly_dates(
 
     New tasks get a baseline (no school change). A changed date is logged as a school
     change and ends the active dashboard change, or confirms it if the dates now match.
-    Tasks that are no longer open are dropped.
+    A task that's no longer open (submitted or deleted) is dropped once it has been
+    missing for MISSING_GRACE. An empty list drops nothing: it's more likely a glitch
+    than every task closing at once.
     """
+    if not firefly_dues:
+        return False
     dues = {str(task_id): _iso(due) for task_id, due in firefly_dues.items()}
     records = state.setdefault(child_guid, {})
     changed = False
 
     for task_id in [tid for tid in records if tid not in dues]:
-        del records[task_id]
-        changed = True
+        missing_since = records[task_id].get("missing_since")
+        if missing_since is None:
+            records[task_id]["missing_since"] = now.isoformat()
+            changed = True
+        elif now - datetime.fromisoformat(missing_since) >= MISSING_GRACE:
+            del records[task_id]
+            changed = True
 
     for task_id, due in dues.items():
         record = records.get(task_id)
@@ -78,6 +92,8 @@ def observe_firefly_dates(
             records[task_id] = {**_new_record(None), "last_firefly_due": due}
             changed = True
             continue
+        if record.pop("missing_since", None) is not None:
+            changed = True
         if record["last_firefly_due"] == due:
             continue
         record["school_changes"].append({"from": record["last_firefly_due"], "to": due, "seen_at": now.isoformat()})
@@ -90,8 +106,6 @@ def observe_firefly_dates(
                 _end_active(record, ENDED_SCHOOL_CHANGED, now)
         changed = True
 
-    if not records:
-        del state[child_guid]
     return changed
 
 

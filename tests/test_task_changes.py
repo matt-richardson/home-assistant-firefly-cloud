@@ -8,6 +8,7 @@ import pytest
 from conftest import make_task
 
 from custom_components.firefly_cloud.task_changes import (
+    MISSING_GRACE,
     TaskChangeStore,
     apply_changes,
     clear_change,
@@ -81,12 +82,54 @@ def test_school_change_ends_note_only_change():
     assert task_record(state, CHILD, TASK)["ended"][-1]["ended_by"] == "school_changed"
 
 
-def test_missing_task_removed():
-    """Tasks no longer returned by Firefly (submitted or deleted) are dropped."""
+OTHER = "70000"
+
+
+def test_missing_task_removed_after_grace():
+    """A task no longer returned by Firefly (submitted or deleted) is dropped once it's been missing a while."""
     state = _observed(NOV[11])
     set_change(state, CHILD, TASK, firefly_due=NOV[11], new_due=NOV[18], reason=None, now=NOW)
-    assert observe_firefly_dates(state, CHILD, {}, NOW) is True
+
+    assert observe_firefly_dates(state, CHILD, {OTHER: NOV[12]}, NOW) is True
+    assert task_record(state, CHILD, TASK)["missing_since"] == NOW.isoformat()
+    assert task_record(state, CHILD, TASK)["active"] is not None
+
+    # Still missing, but not for long enough: kept, and nothing to save
+    assert observe_firefly_dates(state, CHILD, {OTHER: NOV[12]}, NOW + MISSING_GRACE - timedelta(minutes=1)) is False
+    assert task_record(state, CHILD, TASK) is not None
+
+    assert observe_firefly_dates(state, CHILD, {OTHER: NOV[12]}, NOW + MISSING_GRACE) is True
     assert task_record(state, CHILD, TASK) is None
+    assert task_record(state, CHILD, OTHER) is not None
+
+
+def test_missing_task_that_returns_is_kept():
+    """A task that comes back (e.g. a short response) keeps its change and history, and its missing mark goes."""
+    state = _observed(NOV[11])
+    set_change(state, CHILD, TASK, firefly_due=NOV[11], new_due=NOV[18], reason="x", now=NOW)
+    observe_firefly_dates(state, CHILD, {OTHER: NOV[12]}, NOW)
+
+    assert observe_firefly_dates(state, CHILD, {TASK: NOV[11], OTHER: NOV[12]}, NOW + timedelta(days=1)) is True
+
+    record = task_record(state, CHILD, TASK)
+    assert "missing_since" not in record
+    assert record["active"]["reason"] == "x"
+    # The grace period starts again from the next time it goes missing
+    observe_firefly_dates(state, CHILD, {OTHER: NOV[12]}, NOW + MISSING_GRACE + timedelta(days=1))
+    assert task_record(state, CHILD, TASK) is not None
+
+
+def test_empty_response_drops_nothing():
+    """No tasks at all is more likely a glitch than every task closing, so nothing is marked or dropped."""
+    state = _observed(NOV[11])
+    set_change(state, CHILD, TASK, firefly_due=NOV[11], new_due=NOV[18], reason=None, now=NOW)
+
+    for days in (0, 3, 30):
+        assert observe_firefly_dates(state, CHILD, {}, NOW + timedelta(days=days)) is False
+
+    record = task_record(state, CHILD, TASK)
+    assert record["active"] is not None
+    assert "missing_since" not in record
 
 
 def test_other_children_untouched():
