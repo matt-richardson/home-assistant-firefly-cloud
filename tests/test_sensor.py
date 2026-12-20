@@ -1564,3 +1564,105 @@ async def test_sensor_truncates_long_descriptions(mock_coordinator, mock_config_
     sensor = FireflySensor(mock_coordinator, mock_config_entry, SENSOR_TASKS_DUE_TODAY, "test-child-123")
     descriptions = {task["title"]: task["description"] for task in sensor.extra_state_attributes["tasks"]}
     assert descriptions == {"Long": "x" * 100 + "...", "Exact": "y" * 100}
+
+
+# Updating at lesson boundaries
+
+
+def test_next_lesson_boundary():
+    """The next boundary is the soonest lesson start or end from now (an end exactly now still counts)."""
+    from custom_components.firefly_cloud.dates import get_offset_time
+    from custom_components.firefly_cloud.sensor import _next_lesson_boundary
+
+    nine = get_offset_time().replace(hour=9, minute=0, second=0, microsecond=0)
+    lessons = [make_lesson(nine), make_lesson(nine + timedelta(hours=2))]
+
+    assert _next_lesson_boundary(lessons, nine - timedelta(hours=1)) == nine
+    assert _next_lesson_boundary(lessons, nine + timedelta(minutes=30)) == nine + timedelta(hours=1)
+    assert _next_lesson_boundary(lessons, nine + timedelta(hours=1)) == nine + timedelta(hours=1)
+    assert _next_lesson_boundary(lessons, nine + timedelta(hours=1, minutes=1)) == nine + timedelta(hours=2)
+    assert _next_lesson_boundary(lessons, nine + timedelta(hours=4)) is None
+
+
+@pytest.mark.asyncio
+async def test_class_sensor_writes_state_at_lesson_boundaries(hass: HomeAssistant, mock_coordinator, mock_config_entry):
+    """The current class sensor updates just after a lesson starts or ends, not only on the next data refresh."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.firefly_cloud.dates import get_offset_time
+
+    now = get_offset_time().replace(hour=9, minute=30, second=0, microsecond=0)
+    _set_lessons(mock_coordinator, make_lesson(now.replace(minute=0)), make_lesson(now.replace(hour=11, minute=0)))
+    utcnow = dt_util.utcnow()
+
+    sensor = FireflySensor(mock_coordinator, mock_config_entry, SENSOR_CURRENT_CLASS, CHILD)
+    sensor.hass = hass
+    with (
+        patch("custom_components.firefly_cloud.dates.get_offset_time", return_value=now),
+        patch("custom_components.firefly_cloud.sensor.dt_util.utcnow", return_value=utcnow),
+        patch("custom_components.firefly_cloud.sensor.async_track_point_in_time") as track,
+        patch.object(sensor, "async_write_ha_state") as write_state,
+    ):
+        await sensor.async_added_to_hass()
+
+        # The 9:00 lesson ends at 10:00, half an hour from now
+        assert track.call_count == 1
+        assert track.call_args[0][2] == utcnow + timedelta(minutes=30, seconds=1)
+
+        # At the boundary: the state is written and the next boundary (11:00) is scheduled
+        later = now.replace(hour=10, minute=0, second=1)
+        with patch("custom_components.firefly_cloud.dates.get_offset_time", return_value=later):
+            track.call_args[0][1](utcnow)
+        write_state.assert_called_once()
+        assert track.call_count == 2
+        assert track.call_args[0][2] == utcnow + timedelta(minutes=59, seconds=59) + timedelta(seconds=1)
+
+        # Removing the entity cancels the pending update
+        cancel = track.return_value
+        cancel.reset_mock()
+        sensor._call_on_remove_callbacks()  # pylint: disable=protected-access
+        cancel.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_class_sensor_rearms_on_data_update(hass: HomeAssistant, mock_coordinator, mock_config_entry):
+    """New data may move the lessons, so a coordinator update replaces the scheduled boundary update."""
+    from custom_components.firefly_cloud.dates import get_offset_time
+
+    now = get_offset_time().replace(hour=8, minute=0, second=0, microsecond=0)
+    _set_lessons(mock_coordinator, make_lesson(now.replace(hour=9)))
+
+    sensor = FireflySensor(mock_coordinator, mock_config_entry, SENSOR_NEXT_CLASS, CHILD)
+    sensor.hass = hass
+    with (
+        patch("custom_components.firefly_cloud.dates.get_offset_time", return_value=now),
+        patch("custom_components.firefly_cloud.sensor.async_track_point_in_time") as track,
+        patch.object(sensor, "async_write_ha_state"),
+    ):
+        await sensor.async_added_to_hass()
+        first_cancel = track.return_value
+        track.return_value = MagicMock()
+
+        sensor._handle_coordinator_update()  # pylint: disable=protected-access
+
+    first_cancel.assert_called_once()
+    assert track.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_class_sensor_without_lessons_or_child_schedules_nothing(
+    hass: HomeAssistant, mock_coordinator, mock_config_entry
+):
+    """No lesson left (or no data for the child) means nothing to wait for; task sensors never schedule."""
+    sensors = [
+        FireflySensor(mock_coordinator, mock_config_entry, SENSOR_CURRENT_CLASS, CHILD),
+        FireflySensor(mock_coordinator, mock_config_entry, SENSOR_CURRENT_CLASS, "unknown-child"),
+        FireflySensor(mock_coordinator, mock_config_entry, SENSOR_UPCOMING_TASKS, CHILD),
+    ]
+    _set_lessons(mock_coordinator)
+    with patch("custom_components.firefly_cloud.sensor.async_track_point_in_time") as track:
+        for sensor in sensors:
+            sensor.hass = hass
+            await sensor.async_added_to_hass()
+
+    track.assert_not_called()

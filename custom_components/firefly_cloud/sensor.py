@@ -1,12 +1,13 @@
 """Sensor platform for Firefly Cloud integration."""
 
-from datetime import datetime
-from typing import Any, Dict, List, Optional, Sequence
+from datetime import datetime, timedelta
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.util import dt as dt_util
 
 from . import dates
@@ -25,6 +26,12 @@ from .coordinator import FireflyUpdateCoordinator
 from .entity import FireflyBaseEntity
 from .entry_config import child_guids, entry_option
 from .models import UNKNOWN_SUBJECT, ChildData, Lesson, Task
+
+# Sensors whose state changes as lessons start and end, not only when Firefly data changes
+LESSON_SENSORS = {SENSOR_CURRENT_CLASS, SENSOR_NEXT_CLASS}
+
+# Lessons count as current up to and including their end, so update just after a boundary
+BOUNDARY_MARGIN = timedelta(seconds=1)
 
 
 async def async_setup_entry(
@@ -68,7 +75,7 @@ def _description(task: Task) -> str | None:
     return task.description
 
 
-class FireflySensor(FireflyBaseEntity, SensorEntity):
+class FireflySensor(FireflyBaseEntity, SensorEntity):  # pylint: disable=too-many-instance-attributes
     """Base Firefly sensor."""
 
     def __init__(
@@ -87,6 +94,7 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):
         self._config_entry = config_entry
         self._sensor_type = sensor_type
         self._sensor_config = sensor_config
+        self._cancel_boundary_update: Optional[Callable[[], None]] = None
 
         # Generate unique entity ID
         self._attr_unique_id = f"{config_entry.entry_id}_{sensor_type}_{child_guid}"
@@ -105,6 +113,47 @@ class FireflySensor(FireflyBaseEntity, SensorEntity):
                     pass
             else:
                 self._attr_device_class = device_class
+
+    async def async_added_to_hass(self) -> None:
+        """Start updating at lesson boundaries, for the class sensors."""
+        await super().async_added_to_hass()
+        if self._sensor_type in LESSON_SENSORS:
+            self.async_on_remove(self._async_cancel_boundary_update)
+            self._async_schedule_boundary_update()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write the new data, re-arming the lesson boundary update since the lessons may have changed."""
+        if self._sensor_type in LESSON_SENSORS:
+            self._async_schedule_boundary_update()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _async_schedule_boundary_update(self) -> None:
+        """Schedule a state write just after the next lesson starts or ends (the data only refreshes every 15 min)."""
+        self._async_cancel_boundary_update()
+        child = self._child
+        if child is None:
+            return
+        now = dates.get_offset_time()
+        boundary = _next_lesson_boundary(child.lessons, now)
+        if boundary is None:
+            return
+        # Measured from now rather than scheduled at the boundary itself, so a test time offset still works
+        when = dt_util.utcnow() + (boundary - now) + BOUNDARY_MARGIN
+        self._cancel_boundary_update = async_track_point_in_time(self.hass, self._async_boundary_reached, when)
+
+    @callback
+    def _async_boundary_reached(self, _now: datetime) -> None:
+        self._cancel_boundary_update = None
+        self._async_schedule_boundary_update()
+        self.async_write_ha_state()
+
+    @callback
+    def _async_cancel_boundary_update(self) -> None:
+        if self._cancel_boundary_update is not None:
+            self._cancel_boundary_update()
+            self._cancel_boundary_update = None
 
     @property
     def native_value(self) -> Optional[str | int]:
@@ -297,6 +346,11 @@ def _current_lesson(lessons: Sequence[Lesson], now: datetime) -> Lesson | None:
 def _next_lesson(lessons: Sequence[Lesson], now: datetime) -> Lesson | None:
     """Return the first lesson starting after now (lessons are sorted by start)."""
     return next((lesson for lesson in lessons if lesson.start > now), None)
+
+
+def _next_lesson_boundary(lessons: Sequence[Lesson], now: datetime) -> datetime | None:
+    """Return the next time from now that a lesson starts or ends, or None if there's none."""
+    return min((time for lesson in lessons for time in (lesson.start, lesson.end) if time >= now), default=None)
 
 
 def _is_same_day(lesson: Lesson, now: datetime) -> bool:
