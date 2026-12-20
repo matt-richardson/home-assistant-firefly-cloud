@@ -11,7 +11,7 @@ A Home Assistant custom integration that connects to Firefly Cloud (school learn
 - **Overdue Tasks**: Track assignments past their due date with days overdue
 - **Current/Next Class**: Real-time school schedule showing current and upcoming lessons
 - **Calendar Integration**: School events and tasks displayed in Home Assistant calendar
-- **Todo Integration**: Interactive todo list for managing school tasks
+- **Todo Integration**: Read-only todo list of each child's school tasks
 - **Multi-Child Support**: Family dashboard view or individual child dashboards
 
 ## Supported versions
@@ -59,7 +59,7 @@ For each child, the integration creates:
 - `sensor.firefly_current_class_[child_name]` - Currently active class/lesson
 - `sensor.firefly_next_class_[child_name]` - Next scheduled class/lesson
 - `calendar.firefly_[child_name]` - School events and tasks in calendar format
-- `todo.firefly_[child_name]` - Interactive todo list for school tasks
+- `todo.firefly_[child_name]` - Read-only todo list of school tasks
 
 ## Dashboard Usage
 
@@ -68,7 +68,7 @@ The entities provide rich data perfect for Home Assistant dashboard cards:
 - Overdue task notifications and counts
 - Real-time class schedule with current and next lesson information
 - Calendar view of school events and deadlines
-- Interactive todo lists for task management
+- Todo lists of each child's tasks (read-only: Firefly can't be changed from Home Assistant)
 
 ## Dashboard cards
 
@@ -142,7 +142,7 @@ For issues, feature requests, or questions, please use the GitHub Issues tab.
 
 This project includes a complete development container setup for VS Code that provides:
 
-- **Python 3.11 Environment**: Pre-configured with all dependencies
+- **Python 3.14+ Environment**: Pre-configured with all dependencies
 - **Home Assistant Test Instance**: Automatic setup with integration pre-linked
 - **Testing Framework**: pytest with async support and coverage reporting (>95% target)
 - **Code Quality Tools**: black, flake8, mypy, pylint pre-configured
@@ -207,7 +207,7 @@ After adding integration, verify entities are created:
 - `sensor.firefly_current_class_*` - Currently active class/lesson
 - `sensor.firefly_next_class_*` - Next scheduled class/lesson
 - `calendar.firefly_*` - School events and tasks in calendar
-- `todo.firefly_*` - Interactive todo list for tasks
+- `todo.firefly_*` - Read-only todo list of tasks
 
 **5. Error Scenario Testing**
 Test integration behavior with:

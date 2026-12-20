@@ -5,7 +5,7 @@ This dev container provides a complete development environment for the Firefly C
 ## Features
 
 ### 🐍 Python Environment
-- Python 3.11 with modern async support
+- Python 3.14+ with modern async support
 - Home Assistant core dependencies pre-installed
 - All required development tools (black, flake8, mypy, pylint, pytest)
 

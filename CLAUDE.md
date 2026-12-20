@@ -15,7 +15,7 @@ The integration follows Home Assistant's modern async architecture pattern:
 - **Config Flow** (`config_flow.py`): Multi-step authentication via browser redirect to Firefly login
 - **Sensor Platform** (`sensor.py`): Five sensor types (upcoming tasks, tasks due today, overdue tasks, current class, next class)
 - **Calendar Platform** (`calendar.py`): School events and tasks in Home Assistant calendar format
-- **Todo Platform** (`todo.py`): Interactive todo list for managing school tasks
+- **Todo Platform** (`todo.py`): Read-only todo list of each child's school tasks (Firefly can't be changed from here)
 - **Authentication Flow**: Device-based authentication using UUID device ID and secret token
 
 ## Reference Implementation
@@ -33,7 +33,7 @@ This integration targets Home Assistant Silver tier certification, requiring:
 - Config entry unloading support
 - UI-based reauthentication
 - Proper error handling and entity unavailable states
-- Modern Python async patterns (3.11+)
+- Modern Python async patterns (Python 3.14+, the floor set by the supported Home Assistant versions)
 
 See [firefly-cloud-technical-spec.md](docs/firefly-cloud-technical-spec.md) for complete Bronze + Silver tier checklist.
 
@@ -42,7 +42,7 @@ See [firefly-cloud-technical-spec.md](docs/firefly-cloud-technical-spec.md) for 
 Key entities the integration handles:
 - **Tasks**: Homework/assignments with due dates, subjects, and types
 - **Events**: School calendar events (via calendar platform)
-- **Todo Items**: Interactive task management (via todo platform)
+- **Todo Items**: Read-only view of tasks (via todo platform)
 - **Multi-child support**: Family dashboard + individual child views
 
 ## Testing Strategy
@@ -161,6 +161,6 @@ After successful setup, verify these entities are created for each child:
 - `sensor.firefly_current_class_*` - Currently active class/lesson
 - `sensor.firefly_next_class_*` - Next scheduled class/lesson
 - `calendar.firefly_*` - School events and tasks in calendar format
-- `todo.firefly_*` - Interactive todo list for school tasks
+- `todo.firefly_*` - Read-only todo list of school tasks
 
 Check entity attributes contain structured data suitable for dashboard cards.

@@ -31,7 +31,7 @@ Full details: https://developers.home-assistant.io/docs/core/integration-quality
 - Specify number of parallel updates
 - Describes all integration configuration options
 - Describes all integration installation parameters
-- Modern Python standards (3.11+)
+- Modern Python standards (3.14+)
 
 ## Architecture Overview
 
