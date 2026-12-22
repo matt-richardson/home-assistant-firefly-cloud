@@ -1,12 +1,14 @@
 """The Firefly Cloud integration."""
 
 import logging
+from datetime import datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers.event import async_track_time_change
 
 from .api import FireflyAPIClient
 from .const import (
@@ -117,6 +119,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
 
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    @callback
+    def _new_day(_now: datetime) -> None:
+        # Overdue, due today and upcoming are relative to today, so re-bucket at midnight
+        # rather than waiting for the next poll
+        entry.async_create_background_task(hass, coordinator.async_rebuild_from_last_fetch(), "firefly new day")
+
+    entry.async_on_unload(async_track_time_change(hass, _new_day, hour=0, minute=0, second=1))
 
     _LOGGER.info("Firefly Cloud integration setup completed for %s", entry.title)
     return True

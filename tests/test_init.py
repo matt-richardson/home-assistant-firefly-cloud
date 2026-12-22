@@ -577,3 +577,30 @@ async def test_unload_stops_coordinator_before_flushing(hass: HomeAssistant, moc
         await async_unload_entry(hass, mock_config_entry)
 
     assert calls == ["shutdown", "flush"]
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_rebuilds_at_midnight(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_firefly_api: AsyncMock,
+) -> None:
+    """Just after midnight the entities are rebuilt from the last fetch, so due today and overdue move on."""
+    with (
+        patch("custom_components.firefly_cloud.FireflyAPIClient", return_value=mock_firefly_api),
+        patch("custom_components.firefly_cloud.FireflyUpdateCoordinator") as mock_coordinator_class,
+        patch("homeassistant.helpers.aiohttp_client.async_get_clientsession"),
+        patch.object(hass.config_entries, "async_forward_entry_setups", return_value=True),
+        patch("custom_components.firefly_cloud.async_track_time_change") as track_time,
+    ):
+        coordinator = AsyncMock()
+        mock_coordinator_class.return_value = coordinator
+        assert await async_setup_entry(hass, mock_config_entry) is True
+
+    assert track_time.call_args.kwargs == {"hour": 0, "minute": 0, "second": 1}
+    new_day = track_time.call_args.args[1]
+    with patch.object(mock_config_entry, "async_create_background_task") as background:
+        new_day(None)
+    background.assert_called_once()
+    background.call_args.args[1].close()
+    coordinator.async_rebuild_from_last_fetch.assert_called_once()
