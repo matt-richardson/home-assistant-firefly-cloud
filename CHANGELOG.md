@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.0.2](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v1.0.1...v1.0.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update booyaka101/hass-breakage-radar action to v1.29.4 ([#84](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/84)) ([b4be85e](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/b4be85e180948e0a91b3128940d56910ad8d8d86))
+* **deps:** update booyaka101/hass-breakage-radar action to v1.30.0 ([#86](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/86)) ([fedc632](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/fedc63201391d6f4760199be8446a1ccbabd6690))
+* **deps:** update pre-commit hook pre-commit/mirrors-mypy to v2.5.0 ([#87](https://github.com/matt-richardson/home-assistant-firefly-cloud/issues/87)) ([3c68bd0](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/3c68bd0c263e913312b3b5dd703ad6e4fd1bf765))
+* don't let one empty or short task list wipe due date changes ([f7219e5](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/f7219e592b3cd17a46554918b6eb8ebabdfc212c))
+* give each config entry its own repair issues ([47ca6d5](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/47ca6d55e4ae7d5dfe5675b0016e081a076bc38d))
+* keep the other children updating when one child's data can't be fetched ([129b7c3](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/129b7c362c6d9ddf5a45423c4926e54cc0a23ee4))
+* re-bucket tasks just after midnight ([38dcada](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/38dcada0287274d7b58059453d6d5f3b8a9a1a6e))
+* refuse to set up a school whose Firefly address isn't HTTPS ([76489ff](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/76489ff68daff72d7b1f0ab4fcdbc58345adb10e))
+* reload once after reauth or an options change ([8a96375](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/8a96375b8270700de056b16d46c3ffa153c8ec2d))
+* say the rate limit issue retries on its own, not to raise an interval that can't be changed ([c62ea7f](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/c62ea7ff980246c8ece617b54b8011f5f59b27d7))
+* update the current and next class sensors when a lesson starts or ends ([f10c23c](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/f10c23ce00b367b7479019bce54dd4a241e56407))
+* use asyncio.timeout instead of the undeclared async_timeout package ([c18f141](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/c18f141c9dc99ddcbe2268421e6392ca908e46dd))
+* use the task id alone as the todo item uid ([567b979](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/567b97983429dbe23d1c5e0eb3de48aef2783500))
+* work out task buckets and days-until from the current date, not the fetch date ([208b6f1](https://github.com/matt-richardson/home-assistant-firefly-cloud/commit/208b6f1aa35b911bbffb4895fefb276ffd2ed2d1))
+
 ## [1.0.1](https://github.com/matt-richardson/home-assistant-firefly-cloud/compare/v1.0.0...v1.0.1) (2026-12-11)
 
 
