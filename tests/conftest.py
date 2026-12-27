@@ -484,7 +484,7 @@ def make_task(
 
 
 def make_lesson(  # pylint: disable=too-many-arguments
-    start: datetime, minutes=60, subject="Maths", location="M8", description=None, *, guild=None, attendees=()
+    start: datetime, minutes=60, subject="Maths", location="R12", description=None, *, guild=None, attendees=()
 ) -> Lesson:
     """Build a Lesson starting at ``start`` and lasting ``minutes``."""
     return Lesson(

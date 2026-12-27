@@ -452,7 +452,7 @@ async def test_calendar_handles_lessons_without_timezone(hass, mock_config_entry
             "start": naive_start.isoformat(),
             "end": naive_end.isoformat(),
             "subject": "Maths",
-            "location": "M8",
+            "location": "R12",
         }
     )
     coordinator = MagicMock()

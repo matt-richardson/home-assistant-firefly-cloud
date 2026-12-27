@@ -1809,13 +1809,13 @@ def _week_event(code, subject):
 async def test_update_fills_in_subjects(hass: HomeAssistant, mock_api):
     """A full update gives tasks the subject of their class from the timetable."""
     mock_api.get_tasks.return_value = [
-        {"id": 1, "title": "A", "dueDate": firefly_due(2), "addressees": [{"name": "Class PABC1 B"}]}
+        {"id": 1, "title": "A", "dueDate": firefly_due(2), "addressees": [{"name": "Class MUS1 B"}]}
     ]
-    mock_api.get_events.return_value = [_week_event("PABC1 B", "Year 8 Performing Arts")]
+    mock_api.get_events.return_value = [_week_event("MUS1 B", "Year 8 Music")]
     coordinator = FireflyUpdateCoordinator(hass=hass, api=mock_api)
     data = await coordinator._async_update_data()
     [task] = next(iter(data.children.values())).tasks
-    assert task.subject == "Year 8 Performing Arts"
+    assert task.subject == "Year 8 Music"
 
 
 # One child failing
