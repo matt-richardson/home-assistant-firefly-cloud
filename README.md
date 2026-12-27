@@ -102,7 +102,7 @@ kit_subjects:                 # optional; default: PE, Physical Education, Sport
   - PE
   - Sport
 hide_subjects:                # optional; default: hide nothing
-  - Middle School Pastoral Program
+  - Morning Mentoring
 ```
 
 ### Services

@@ -1,6 +1,6 @@
 """Find a task's subject: Firefly tasks don't carry one.
 
-A task names the classes it was set for (e.g. "Class PABC1 B"), and timetable
+A task names the classes it was set for (e.g. "Class MUS1 B"), and timetable
 lessons start their description with the same class code alongside the subject,
 so the two can be matched. Failing that, a "Subject: task" title gives the subject,
 but only when it names a subject on the timetable, so titles like "Homework: …" or
@@ -40,8 +40,8 @@ def class_subjects(events: list[dict[str, Any]]) -> dict[str, str]:
 def title_subject(title: Any, timetable_subjects: Iterable[str]) -> str | None:
     """Return the timetable subject named by a "Subject: task" title, or None.
 
-    "Discovery: Psych Lab" gives "Year 8 Discovery" when that's on the timetable.
-    A leading year ("8 Discovery", "Year 8 Discovery") is ignored when comparing.
+    "Inquiry: Robot Lab" gives "Year 8 Inquiry" when that's on the timetable.
+    A leading year ("8 Inquiry", "Year 8 Inquiry") is ignored when comparing.
     """
     prefix, colon, _ = str(title or "").partition(":")
     wanted = _without_year(normalise(prefix))

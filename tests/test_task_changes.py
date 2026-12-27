@@ -236,7 +236,7 @@ def test_due_date_appearing_or_disappearing_is_a_school_change():
 async def test_store_round_trip():
     """The store loads saved changes and class subjects, saves with a delay and can be removed."""
     tasks = {CHILD: {TASK: {"last_firefly_due": "2026-11-11", "active": None, "ended": [], "school_changes": []}}}
-    saved = {"tasks": tasks, "class_subjects": {CHILD: {"pabc1 b": "Year 8 Performing Arts"}}}
+    saved = {"tasks": tasks, "class_subjects": {CHILD: {"mus1 b": "Year 8 Music"}}}
     store = MagicMock()
     store.async_load = AsyncMock(return_value=saved)
     store.async_remove = AsyncMock()
@@ -297,7 +297,7 @@ async def test_class_subjects_remembered_through_holidays():
         changes = TaskChangeStore(MagicMock(), "entry-1")
     await changes.async_load()
 
-    term = {"pabc1 b": "Year 8 Performing Arts"}
+    term = {"mus1 b": "Year 8 Music"}
     assert changes.remember_class_subjects(CHILD, term) == term
     assert store.async_delay_save.call_count == 1
 
@@ -308,7 +308,7 @@ async def test_class_subjects_remembered_through_holidays():
     assert store.async_delay_save.call_count == 1
 
     # A new class, and a code that now means something else
-    newer = {"pabc1 b": "Year 9 Drama", "ds9 a": "Year 9 Discovery"}
+    newer = {"mus1 b": "Year 9 Drama", "inq9 a": "Year 9 Inquiry"}
     assert changes.remember_class_subjects(CHILD, newer) == newer
     assert store.async_delay_save.call_count == 2
 
@@ -349,7 +349,7 @@ async def test_saves_after_flush_are_ignored():
     await changes.async_flush()
 
     changes.async_save_delayed()
-    changes.remember_class_subjects(CHILD, {"pabc1 b": "Year 8 Performing Arts"})
+    changes.remember_class_subjects(CHILD, {"mus1 b": "Year 8 Music"})
 
     store.async_delay_save.assert_not_called()
 

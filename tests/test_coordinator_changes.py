@@ -331,14 +331,14 @@ async def test_rebuild_during_outage_keeps_entities_unavailable(hass: HomeAssist
 @pytest.mark.asyncio
 async def test_subjects_survive_holidays(hass: HomeAssistant, mock_api, change_store):
     """Class subjects seen during term are remembered, so tasks keep their subject when the timetable is empty."""
-    task = {"id": 1, "title": "A", "dueDate": firefly_due(2), "addressees": [{"name": "Class PABC1 B"}]}
+    task = {"id": 1, "title": "A", "dueDate": firefly_due(2), "addressees": [{"name": "Class MUS1 B"}]}
     mock_api.get_tasks.return_value = [task]
     mock_api.get_events.return_value = [
         {
             "start": "2026-11-16T21:55:00Z",
             "end": "2026-11-16T22:55:00Z",
-            "subject": "Year 8 Performing Arts",
-            "description": "PABC1 B\nAttendees: Unknown",
+            "subject": "Year 8 Music",
+            "description": "MUS1 B\nAttendees: Unknown",
         }
     ]
     coordinator = await _coordinator_with(hass, mock_api, change_store, [task])
@@ -346,7 +346,7 @@ async def test_subjects_survive_holidays(hass: HomeAssistant, mock_api, change_s
     mock_api.get_events.return_value = []  # holidays
     [processed] = _child(await coordinator._async_update_data()).tasks
 
-    assert processed.subject == "Year 8 Performing Arts"
+    assert processed.subject == "Year 8 Music"
 
 
 @pytest.mark.asyncio
