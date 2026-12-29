@@ -23,7 +23,7 @@ latest Home Assistant release.
 
 ### Marketplace (Recommended)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matt-richardson&repository=home-assistant-firefly-cloud&category=integration)
+[![Open your Home Assistant instance and open this integration in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matt-richardson&repository=home-assistant-firefly-cloud&category=integration)
 
 1. **Install**: Search for "Firefly Cloud" in the Marketplace (Settings > Marketplace, previously HACS), or use the badge above, and download it
 2. **Restart**: Restart Home Assistant
