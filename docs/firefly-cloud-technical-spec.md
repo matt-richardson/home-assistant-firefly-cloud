@@ -554,9 +554,9 @@ python-dateutil>=2.8.0  # Date parsing
 
 ## Installation & Deployment
 
-### HACS Installation
-- Custom repository support
-- Automatic updates via HACS
+### Marketplace Installation
+- Listed in the Home Assistant Marketplace (previously HACS)
+- Automatic updates via the Marketplace
 - Version compatibility checking
 
 ### Manual Installation
